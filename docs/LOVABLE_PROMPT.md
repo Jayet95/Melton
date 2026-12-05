@@ -109,25 +109,112 @@ Also add "/track" page with a form: מספר הזמנה + טלפון → finds t
 
 ---
 
-## פרומפט 3 — פאנל ניהול
+## פרומפט 3 — ממשק אדמין (ניהול מוצרים, קטגוריות והזמנות)
+
+המטרה: אבא שלך (או כל עובד) יוכל להוסיף, לערוך ולהוריד מוצרים בלי מתכנת, גם מהטלפון.
 
 ```
-Add an admin area under "/admin" (mock auth for now, a simple login page).
+Add a full admin panel under "/admin", in Hebrew, RTL, mobile-friendly
+(the store owner will often use it from his phone in the warehouse).
+Use mock data/state for now, structured so it can be wired to Supabase later.
 
-- Sidebar (right side, RTL): הזמנות, מוצרים, קטגוריות, אזורי משלוח, הצעות מחיר, הגדרות.
-- Orders board: Kanban columns by status (ממתינה לתשלום, שולמה, נצפתה, בליקוט,
-  מוכנה, יצאה למשלוח, נמסרה, בוטלה). Drag a card to change status. Card shows order #,
-  customer, city, total, delivery date, delivery/pickup badge, crane badge.
-  Also a table view toggle with search and filters by status/date/city.
+AUTH & ROLES
+- "/admin/login" page (email + password, mock for now). All /admin routes are protected.
+- Two roles: "מנהל" (full access) and "עובד" (orders + stock only, cannot delete products
+  or change prices). Hide/disable actions the role can't do.
+
+LAYOUT
+- Sidebar on the right (collapsible to icons; on mobile a bottom tab bar):
+  לוח בקרה, הזמנות, מוצרים, קטגוריות, מבצעים ובאנרים, אזורי משלוח, הצעות מחיר,
+  משתמשים, הגדרות.
+- Top bar: global search (products / orders / customers), "צפייה באתר" link, user menu.
+- Toast confirmations in Hebrew for every save/delete ("המוצר נשמר", "המוצר הוסר").
+
+DASHBOARD "/admin"
+- Cards: הזמנות היום, ממתינות לטיפול, הכנסות החודש, מוצרים במלאי נמוך.
+- List of low-stock products with quick "עדכן מלאי".
+- Latest 10 orders.
+
+PRODUCTS "/admin/products"  ← the most important screen, make it very easy
+- Big orange "+ הוספת מוצר" button at the top.
+- Table (cards on mobile): image, name, SKU, category, price, unit, stock, status.
+- INLINE quick edit: click price or stock in the table to edit in place and press Enter —
+  no need to open the full form for daily changes.
+- Status toggle per row: פעיל / מוסתר מהאתר (hiding is the default "remove" action —
+  the product disappears from the store but stays in the system and in old orders).
+- Row actions menu: עריכה, שכפול (duplicate as a new draft), הסתרה/הצגה, מחיקה.
+- Delete: confirmation dialog "למחוק את <שם המוצר>? לא ניתן לבטל." If the product appears
+  in past orders, block hard delete and suggest "הסתר מהאתר" instead.
+- Search by name/SKU, filters: category, brand, status (פעיל/מוסתר/טיוטה), stock
+  (במלאי/נמוך/אזל), sort by name/price/stock/last updated.
+- Multi-select checkboxes + bulk actions: הסתר, הצג, העבר לקטגוריה, שינוי מחיר באחוזים
+  (e.g. +5% to all selected), מחיקה.
+- "ייצוא לאקסל" and "ייבוא מאקסל": import shows a preview table with validation errors
+  per row before saving; downloadable template file.
+
+ADD / EDIT PRODUCT "/admin/products/new" and "/admin/products/:id"
+Single page form split into clear sections, with a sticky "שמירה" bar at the bottom
+and "שמור כטיוטה" option. Warn on leaving with unsaved changes.
+- פרטים בסיסיים: שם המוצר*, מק״ט*, מותג, קטגוריה* + תת-קטגוריה (select, with
+  "+ קטגוריה חדשה" inline), תיאור (simple rich text: bold, lists).
+- תמונות: drag & drop upload of multiple images, reorder by drag, first image is the main
+  one, delete image, client-side resize/compress before upload.
+- מחיר ויחידה: מחיר כולל מע״מ*, מחיר מבצע (optional) with start/end dates,
+  מחיר קבלן (optional), יחידת מכירה* (שק / יחידה / מ״ר / מ״ק / טון / משטח / מטר רץ / ארגז),
+  תיאור יחידה (e.g. "שק 25 ק״ג"), כמות מינימלית להזמנה, מדרגת כמות (step).
+- מלאי: כמות במלאי, סף התראת מלאי נמוך, "אפשר הזמנה גם כשאזל" switch.
+- משלוח: משקל ליחידה (ק״ג) — used for delivery cost, "דורש מנוף" switch,
+  "זמין לאיסוף עצמי" switch.
+- מפרט טכני: key-value rows editor (add/remove rows), e.g. מידות, תקן, חומר, כיסוי למ״ר.
+  Checkbox "עומד בתקן ישראלי".
+- מחשבון כמות: choose calculator type for the product page
+  (ללא / ריצוף לפי מ״ר / בלוקים לפי קיר / בטון לפי מ״ק) + its parameters
+  (e.g. m² per box, blocks per m²).
+- מוצרים משלימים: searchable multi-select of other products.
+- SEO: slug (auto-generated from Hebrew name, editable), meta title, meta description.
+- Live preview panel (desktop) showing how the product card will look in the store.
+- Validation messages in Hebrew next to each field.
+
+CATEGORIES "/admin/categories"
+- Tree view (category → subcategories). Add, rename, delete, upload image,
+  drag to reorder and to nest. Toggle visible in store menu.
+- Can't delete a category that has products — offer to move its products first.
+
+PROMOTIONS & BANNERS "/admin/promotions"
+- Manage home page hero banners (image, title, subtitle, button text + link, active dates,
+  order) and the "מבצעים החודש" carousel (pick products).
+
+ORDERS "/admin/orders"
+- Kanban columns by status (ממתינה לתשלום, שולמה, נצפתה, בליקוט, מוכנה, יצאה למשלוח,
+  נמסרה, בוטלה). Drag a card to change status. Card shows order #, customer, city, total,
+  delivery date, delivery/pickup badge, crane badge. Table view toggle with search and
+  filters by status/date/city.
 - Order details: customer info, items, payment reference, status history timeline
-  (who changed, when, note), internal note field, "שנה סטטוס" with optional message to
-  the customer, "שלח קישור מעקב שוב", print delivery note.
-  Opening an order in status "שולמה" automatically moves it to "נצפתה ע״י הצוות".
-- Products: table with image, name, category, price, unit, stock, active toggle;
-  create/edit form with image upload, specs key-value editor; "ייבוא מאקסל" button (UI only).
-- Delivery zones: name, cities list, base fee, crane fee, minimum order.
-- Quote requests list with status (חדשה, בטיפול, נשלחה הצעה, נסגרה).
+  (who changed, when, note), internal note, "שנה סטטוס" with optional message to customer,
+  "שלח קישור מעקב שוב", "סמן כשולם", edit items/quantities before shipping,
+  print delivery note (תעודת משלוח).
+- Opening an order in status "שולמה" automatically moves it to "נצפתה ע״י הצוות".
+- "+ הזמנה ידנית" button to create an order for a customer who called by phone.
+
+DELIVERY ZONES "/admin/delivery-zones"
+- Add/edit/delete zones: name, cities (tag input), base fee, crane fee, minimum order,
+  delivery days of the week.
+
+QUOTE REQUESTS "/admin/quotes"
+- List with status (חדשה, בטיפול, נשלחה הצעה, נסגרה), details, and "המר להזמנה".
+
+USERS "/admin/users" (מנהל only)
+- Invite staff by email, set role, deactivate.
+
+SETTINGS "/admin/settings"
+- Store details: name, phone, WhatsApp, address, opening hours, logo, VAT %,
+  terms & cancellation policy text (shown in the site footer pages).
+
+Audit: every create/update/delete of products and status changes is recorded
+(who, when, what changed) and visible in an "היסטוריית שינויים" tab.
 ```
+
+> כשמחברים ל-Supabase (פרומפט 4): התמונות נשמרות ב-Storage bucket בשם `product-images`, ורק משתמשים עם תפקיד admin/staff יכולים לכתוב לטבלאות המוצרים והקטגוריות (RLS).
 
 ---
 
