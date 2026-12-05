@@ -47,7 +47,7 @@ PAGES (use realistic Hebrew mock data for now, no backend yet)
    - Trust strip: משלוח עם מנוף · איסוף עצמי מהמחסן · מחירי קבלן · תשלום מאובטח.
    - Category grid with image cards.
    - "מבצעים החודש" product carousel.
-   - Footer: address "רחוב המחקר 12, לוד" with "נווט ב-Waze" and "Google Maps" links,
+   - Footer: address "רחוב המחקר 12, לוד" with "ניווט עם Waze" and "Google Maps" links,
      opening hours "א׳–ה׳ 08:00–16:00 · ו׳ 08:00–13:00 · שבת סגור", phone + WhatsApp 052-382-2500 (tel:+972523822500,
      https://wa.me/972523822500), meltonisrael@gmail.com, links to תקנון,
      מדיניות ביטולים, הצהרת נגישות, צור קשר.
