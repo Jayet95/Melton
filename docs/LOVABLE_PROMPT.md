@@ -124,8 +124,9 @@ TECH
     known limitations and alternatives, accessibility coordinator:
     רכז הנגישות: יעקב אליהו, טלפון 058-406-7094 (tel:+972584067094), מייל meltonisrael@gmail.com;
     alternative service channels (phone, WhatsApp, phone orders), physical accessibility of
-    the store at רחוב המחקר 12, לוד: "בעסק קיימת חניית נכים וכניסה נגישה" (toilets and
-    service counter: leave as editable fields, not shown until confirmed), and an
+    the store at רחוב המחקר 12, לוד: "בעסק קיימת חניית נכים וכניסה נגישה. אין בעסק דלפק
+    שירות נגיש ואין שירותים נגישים. כחלופה, ניתן להזמין מראש בטלפון, בוואטסאפ או באתר,
+    ונציג יצא אליכם לחניה לקבלת ההזמנה, לתשלום ולהעמסה לרכב." and an
     accessibility feedback form. Text comes from settings so the admin can edit it.
 ```
 
