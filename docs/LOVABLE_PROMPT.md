@@ -39,8 +39,12 @@ PAGES (use realistic Hebrew mock data for now, no backend yet)
    - Trust strip: משלוח עם מנוף · איסוף עצמי מהמחסן · מחירי קבלן · תשלום מאובטח.
    - Category grid with image cards.
    - "מבצעים החודש" product carousel.
-   - Footer: address, opening hours, WhatsApp, links to תקנון, מדיניות ביטולים,
-     הצהרת נגישות, צור קשר.
+   - Footer: address "רחוב המחקר 12, לוד" with "נווט ב-Waze" and "Google Maps" links,
+     opening hours, phone, WhatsApp, meltonisrael@gmail.com, links to תקנון,
+     מדיניות ביטולים, הצהרת נגישות, צור קשר.
+   - Contact page "/contact": address, embedded map (Google Maps embed iframe with a Hebrew
+     title attribute) for "המחקר 12, לוד", Waze + Google Maps buttons, opening hours,
+     contact form. Add LocalBusiness JSON-LD (HardwareStore) with the address in Lod.
 2. Catalog "/catalog" and "/catalog/:categorySlug":
    - Right side (RTL) filter panel; on mobile it's a bottom sheet with "סינון" button.
    - Filters: קטגוריה + תת-קטגוריה, מותג (checkbox list with counts), טווח מחיר (slider),
@@ -81,7 +85,38 @@ TECH
 - Shared types in "src/types/*.ts" (Product, Category, Order, OrderStatus, ...).
   Prices are integers in agorot; format with a helper formatILS().
 - Cart state in a React context persisted to localStorage.
-- Accessibility: semantic HTML, alt text in Hebrew, keyboard navigable, visible focus states.
+- ACCESSIBILITY — legally required in Israel (IS 5568). Build to WCAG 2.1 AA in the code itself;
+  do NOT use third-party overlay widgets (accessiBe, UserWay, etc.):
+  - Semantic landmarks (header/nav/main/footer), one h1 per page, proper heading order,
+    unique Hebrew <title> per route, "דלג לתוכן הראשי" skip link as the first focusable element.
+  - Everything works with keyboard only: menus, filter panel, sliders, cart drawer, dialogs,
+    steppers, date picker. Dialogs/drawers trap focus, close on Esc and return focus.
+    Strong visible focus ring (3px outline, offset) on every interactive element.
+  - Hebrew alt text on product images; decorative images alt="". Icon-only buttons have
+    Hebrew aria-label (e.g. "הוספה לעגלה", "סגירה", "הגדלת כמות").
+  - Forms: visible <label> for every field (not placeholder-only), required marked in text,
+    errors in Hebrew next to the field linked with aria-describedby, focus moves to the first
+    error, correct autocomplete attributes, inputMode="tel" for phones.
+  - aria-live polite region announces: added to cart, filter results count, order status
+    changes, form errors.
+  - Contrast >= 4.5:1 for text and 3:1 for UI. The logo orange #F26B1D is only ~3:1 against
+    white, so use it for the logo/decoration only. Primary buttons: background #C2410C with
+    white text (5.2:1), hover #9A3412; orange text/links also #C2410C.
+    Never convey info by color alone (stock and status badges include text + icon).
+  - Works at 200% zoom and 320px width, rem units, touch targets >= 44x44px,
+    respects prefers-reduced-motion, carousels never auto-play and have pause/prev/next buttons.
+  - Install eslint-plugin-jsx-a11y and fix all warnings.
+  - ACCESSIBILITY MENU (built in-house): a fixed round button with the universal accessibility
+    icon, bottom-left, aria-label "תפריט נגישות". Opens a panel with: הגדלת טקסט / הקטנת טקסט,
+    ניגודיות גבוהה, גווני אפור, הדגשת קישורים, גופן קריא, עצירת אנימציות, סמן גדול,
+    איפוס הגדרות, link "הצהרת נגישות". Implement with classes on <html>; persist in localStorage.
+  - ACCESSIBILITY STATEMENT page "/accessibility" (linked in the footer and the menu):
+    compliance level (ת״י 5568, WCAG 2.1 AA), date of last review, what is accessible,
+    known limitations and alternatives, accessibility coordinator name/phone/email
+    (placeholders + meltonisrael@gmail.com), alternative service channels (phone, WhatsApp,
+    phone orders), physical accessibility of the store at רחוב המחקר 12, לוד
+    (חניית נכים, כניסה נגישה, שירותים נגישים — placeholders to confirm), and an accessibility
+    feedback form. Text comes from settings so the admin can edit it.
 ```
 
 ---
@@ -262,8 +297,13 @@ USERS "/admin/users" (מנהל only)
 - Invite staff by email, set role, deactivate.
 
 SETTINGS "/admin/settings"
-- Store details: name, phone, WhatsApp, address, opening hours, logo, VAT %,
-  terms & cancellation policy text (shown in the site footer pages).
+- Store details: name, phone, WhatsApp, address (default "רחוב המחקר 12, לוד"), opening hours,
+  logo, VAT %, terms & cancellation policy text (shown in the site footer pages).
+- Accessibility: coordinator name/phone/email, last review date, physical-accessibility
+  checkboxes (חניית נכים, כניסה ללא מדרגות, שירותים נגישים, דלפק נגיש) and the editable
+  accessibility statement text shown on /accessibility.
+- The admin panel itself must meet the same accessibility rules (keyboard, labels, contrast);
+  Kanban drag-and-drop also offers a keyboard alternative ("העבר לסטטוס" menu on each card).
 
 Audit: every create/update/delete of products and status changes is recorded
 (who, when, what changed) and visible in an "היסטוריית שינויים" tab.
