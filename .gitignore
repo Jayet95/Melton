@@ -5,3 +5,18 @@ node_modules/
 .env.*
 !.env.example
 dist/
+
+# Lovable / TanStack Start build output
+.output
+.vinxi
+.tanstack/**
+.nitro
+dist-ssr
+*.local
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+
+!.env.preview

@@ -1,0 +1,9 @@
+{
+  // The "coming soon" page currently live on shop.melton-g.com (static assets only).
+  // Redeploy with:  npx wrangler deploy --config coming-soon/wrangler.jsonc
+  // Replaced by the full site (root wrangler.jsonc) once the store is ready to go live.
+  "name": "melton-shop",
+  "compatibility_date": "2025-11-01",
+  "assets": { "directory": ".", "not_found_handling": "404-page" },
+  "routes": [{ "pattern": "shop.melton-g.com", "custom_domain": true }]
+}

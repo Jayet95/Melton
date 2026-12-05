@@ -1,16 +1,11 @@
 {
-  // Melton shop — one Worker serves the site (static assets) and the API under /api/*.
+  // Melton shop — one Worker serves the TanStack Start site and the API under /api/*.
+  // `npm run build` (nitro, cloudflare target) merges this into .output/server/wrangler.json;
+  // nitro sets "main" and "assets" itself, so they are not declared here.
+  // D1 / R2 bindings go here when the backend lands.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "melton-shop",
-  "main": "worker/index.ts",
   "compatibility_date": "2025-11-01",
-  "assets": {
-    // Temporary coming-soon page; switches to "./dist" once the Lovable frontend lands.
-    "directory": "./coming-soon",
-    "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
-  },
   "routes": [{ "pattern": "shop.melton-g.com", "custom_domain": true }],
   "observability": { "enabled": true }
 }
