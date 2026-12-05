@@ -123,6 +123,18 @@ ORDER TRACKING "/track/:token" (public, no login):
 - Button "שתף קישור" (Web Share API, fallback copy).
 - Build a mock "simulate next status" dev button so I can see the timeline animate.
 
+PAYMENT REQUEST PAGE "/pay/:token" (public, no login, mobile-first):
+- Logo, "דרישת תשלום", order number, customer first name, items summary, delivery details,
+  amount to pay (big), optional note from the store, expiry ("בתוקף עד ...").
+- Mode "gateway" or "external_link": big orange button "לתשלום מאובטח" -> api.startPayment(token)
+  returns { redirectUrl } -> window.location = redirectUrl. Show secure-payment icons
+  (Visa, Mastercard, Bit, Apple Pay) and "התשלום מתבצע בדף מאובטח של חברת הסליקה".
+- Mode "phone": message "נציג ממלטון יחזור אליך להשלמת התשלום בטלפון" + button "התקשרו אליי
+  עכשיו" (api.requestCallback) + direct "חייגו אלינו" tel: link. Never show card fields.
+- States: paid (green check + link to tracking), expired (contact us), cancelled.
+- "/pay/:token/return" page after the gateway redirects back: shows "מאמתים את התשלום..."
+  and polls until the request is paid, then goes to /track/:trackingToken.
+
 Also add "/track" page with a form: מספר הזמנה + טלפון → finds the order.
 ```
 
@@ -218,6 +230,26 @@ ORDERS "/admin/orders"
   print delivery note (תעודת משלוח).
 - Opening an order in status "שולמה" automatically moves it to "נצפתה ע״י הצוות".
 - "+ הזמנה ידנית" button to create an order for a customer who called by phone.
+
+PAYMENT REQUESTS (דרישות תשלום) — for orders taken by phone/WhatsApp
+- On the order details page: primary button "שלח דרישת תשלום" opens a dialog:
+  amount (radio: כל ההזמנה / מקדמה % / סכום אחר), הערה ללקוח, תוקף (24h / 48h / 7 days),
+  payment mode (select): "תשלום אונליין דרך הסולק" | "קישור חיצוני מהסולק" (shows a URL field) |
+  "תשלום טלפוני" (customer gets a page that says a rep will call to complete payment),
+  send via (checkboxes): SMS, WhatsApp, מייל, plus "העתק קישור" button.
+  Show a preview of the SMS text, e.g.
+  "שלום {שם}, ממלטון חומרי בנייה: לתשלום הזמנה {מספר} בסך {סכום} ₪ — {קישור}".
+  WhatsApp opens https://wa.me/972XXXXXXXXX?text=... with the message prefilled.
+- The order page shows a "דרישות תשלום" card listing every request: amount, mode, channel,
+  status badge (נשלחה / נפתחה ע״י הלקוח + time / שולמה / פג תוקף / בוטלה),
+  actions: שלח שוב, העתק קישור, בטל, "סמן כשולם" (dialog: אסמכתא, 4 ספרות אחרונות,
+  מספר אישור, אמצעי: כרטיס במסוף / העברה / מזומן / ביט).
+- "+ הזמנה ידנית" flow ends with an option "צור ושלח דרישת תשלום".
+- New sidebar item "דרישות תשלום" (/admin/payment-requests): table of all requests with
+  filters (פתוחות, נפתחו ולא שולמו, שולמו, פגו), totals of open amounts, quick resend.
+- Dashboard card: "דרישות תשלום פתוחות" (count + sum).
+- Data via api.ts: createPaymentRequest(orderId, data), listPaymentRequests(filters),
+  resendPaymentRequest(id), cancelPaymentRequest(id), markPaymentRequestPaid(id, data).
 
 DELIVERY ZONES "/admin/delivery-zones"
 - Add/edit/delete zones: name, cities (tag input), base fee, crane fee, minimum order,

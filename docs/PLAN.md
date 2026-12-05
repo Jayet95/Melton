@@ -95,6 +95,37 @@ Melton/
 - הדף מתעדכן אוטומטית כל 20 שניות (polling) ובכל חזרה ללשונית. זה פשוט וזול. אם בעתיד נרצה עדכון מיידי, אפשר לעבור ל-Durable Objects עם WebSocket.
 - הלינק נשלח ב-SMS/מייל אחרי תשלום, ובכל עדכון סטטוס.
 
+## דרישת תשלום מרחוק (הזמנות טלפוניות)
+כשלקוח מזמין בטלפון או בוואטסאפ, או כשהזמנה מהאתר נשארה "ממתינה לתשלום", שולחים לו **דרישת תשלום**: לינק אישי שבו הוא רואה את פירוט ההזמנה ומשלם בעצמו.
+
+**איך זה עובד**
+1. באדמין: נכנסים להזמנה (או יוצרים "הזמנה ידנית") ולוחצים **"שלח דרישת תשלום"**.
+2. בוחרים סכום: כל ההזמנה, מקדמה או סכום חופשי. מוסיפים הערה ותוקף (ברירת מחדל 48 שעות), ובוחרים ערוץ: SMS, וואטסאפ, מייל או "העתק קישור".
+3. הלקוח מקבל לינק `https://<domain>/pay/<token>` (קוד אקראי שאי אפשר לנחש).
+4. בדף `/pay/:token` הלקוח רואה את הלוגו, מספר ההזמנה, הפריטים, הסכום לתשלום ותוקף הקישור, ולוחץ **"לתשלום מאובטח"**. הוא עובר לדף התשלום של הסולק, ואחרי התשלום חוזר לדף המעקב.
+5. ה-webhook של הסולק מסמן את הדרישה כ"שולמה" ואת ההזמנה כ-`paid`, והאדמין מקבל התראה.
+
+**שלושה מצבים, כדי שאפשר יהיה להתחיל לפני שבחרתם סולק**
+| מצב | מתי | מה קורה בלחיצה על "לתשלום" |
+|---|---|---|
+| `gateway` | אחרי חיבור סולק עם API | ה-Worker יוצר דף תשלום אצל הסולק, ו-webhook מעדכן אוטומטית |
+| `external_link` | יש סולק בלי חיבור API | מדביקים בדרישה קישור תשלום שהופק במערכת של הסולק, וכשהכסף נכנס מסמנים "שולם" ידנית |
+| `phone` | עכשיו, עם המסוף הידני | בדף מופיע "נציג יחזור אליך להשלמת התשלום" עם כפתור "התקשרו אליי"; אבא שלך מחייב במסוף ומסמן "שולם" |
+
+**סטטוסים של דרישת תשלום:** נשלחה → נפתחה ע"י הלקוח → שולמה / פג תוקף / בוטלה. האדמין רואה מתי הלקוח פתח את הלינק.
+**כפתורים באדמין:** שלח שוב, בטל, העתק קישור, סמן כשולם ידנית (עם אסמכתא: 4 ספרות אחרונות ומספר אישור), ורשימת כל הדרישות הפתוחות.
+
+### מה לבקש מחברות הסליקה (בשביל הממשק הזה)
+1. **API ליצירת דף תשלום או לינק תשלום** עם סכום, תיאור ומזהה הזמנה שלנו.
+2. **Webhook / IPN** עם חתימה, שמודיע לנו שהתשלום עבר.
+3. **כתובת חזרה (return URL)**, כדי שהלקוח יחזור לדף המעקב שלנו.
+4. **עבודה עם מספר הספק הקיים**, או שהם הסולק.
+5. Bit, Apple Pay, Google Pay ותשלומים.
+6. **הפקת חשבונית/קבלה אוטומטית** ושליחה ללקוח.
+7. זיכוי (refund) דרך API או דרך הממשק שלהם.
+8. סביבת בדיקות (sandbox) ותיעוד API.
+9. עלויות: דמי מנוי, עמלה לעסקה, עלות לינקי תשלום/SMS.
+
 ## מודל נתונים (Cloudflare D1 / SQLite)
 ```
 categories(id, name_he, slug, parent_id, image_url, sort)
@@ -107,6 +138,9 @@ orders(id, order_number, tracking_token, customer_name, phone, email, address, c
 order_items(id, order_id, product_id, name_snapshot, unit_price, qty, unit)
 order_status_history(id, order_id, status, note, changed_by, created_at)
 quote_requests(id, name, phone, company, items jsonb, notes, status, created_at)
+payment_requests(id, order_id, token, amount, mode[gateway|external_link|phone], external_url,
+                 channel[sms|whatsapp|email|link], note, expires_at, status[sent|opened|paid|expired|cancelled],
+                 opened_at, paid_at, payment_ref, created_by, created_at)
 profiles(id, role[customer|contractor|admin], full_name, phone, company, price_tier)
 ```
 ב-D1 אין מערכים ו-jsonb, אז `images`, `cities`, `specs` ו-`items` נשמרים כטקסט JSON. מחירים נשמרים באגורות (INTEGER) כדי למנוע שגיאות עיגול.
@@ -130,6 +164,12 @@ profiles(id, role[customer|contractor|admin], full_name, phone, company, price_t
 | `GET/POST/PATCH/DELETE /api/admin/products…` | ניהול מוצרים |
 | `POST /api/admin/uploads` | העלאת תמונה ל-R2 |
 | `PATCH /api/admin/orders/:id/status` | שינוי סטטוס + התראה ללקוח |
+| `POST /api/admin/orders/:id/payment-requests` | יצירת דרישת תשלום ושליחה (SMS/וואטסאפ/מייל) |
+| `GET /api/admin/payment-requests?status=` | כל הדרישות (פתוחות/שולמו/פגו) |
+| `POST /api/admin/payment-requests/:id/{resend,cancel,mark-paid}` | פעולות על דרישה |
+| `GET /api/pay/:token` | דף דרישת התשלום (ציבורי, מסמן "נפתחה") |
+| `POST /api/pay/:token/checkout` | יצירת דף תשלום אצל הסולק → `{redirectUrl}` |
+| `POST /api/pay/:token/callback-request` | "התקשרו אליי" (מצב טלפוני) |
 | `…/api/admin/categories, zones, quotes, banners, staff, settings` | שאר מסכי הניהול |
 
 ## דגשים ייחודיים לחומרי בנייה
