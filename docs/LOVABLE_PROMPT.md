@@ -22,7 +22,9 @@ LANGUAGE & DIRECTION
 BRAND & STYLE
 - Feel: solid, trustworthy, industrial but clean. Not cheap-looking.
 - Palette: concrete gray (#3F4448), warm cement beige (#E8E2D6), and a strong
-  safety-orange accent (#F26B1D) for CTAs. White cards, generous spacing, rounded-lg corners.
+  safety-orange accent: #F26B1D for the logo and decorative highlights, and the darker
+  accessible orange #C2410C (hover #9A3412) for CTA buttons and orange text.
+  White cards, generous spacing, rounded-lg corners.
 - Logo: I'm uploading the logo files — use melton-logo-compact.svg in the header,
   melton-logo-white.svg in the dark footer, favicon-32.png / apple-touch-icon.png as favicons
   and og-image.png as the Open Graph image. (The logo is an orange roof chevron above the
