@@ -114,11 +114,12 @@ TECH
     איפוס הגדרות, link "הצהרת נגישות". Implement with classes on <html>; persist in localStorage.
   - ACCESSIBILITY STATEMENT page "/accessibility" (linked in the footer and the menu):
     compliance level (ת״י 5568, WCAG 2.1 AA), date of last review, what is accessible,
-    known limitations and alternatives, accessibility coordinator name/phone/email
-    (placeholders + meltonisrael@gmail.com), alternative service channels (phone, WhatsApp,
-    phone orders), physical accessibility of the store at רחוב המחקר 12, לוד
-    (חניית נכים, כניסה נגישה, שירותים נגישים — placeholders to confirm), and an accessibility
-    feedback form. Text comes from settings so the admin can edit it.
+    known limitations and alternatives, accessibility coordinator:
+    רכז הנגישות: יעקב אליהו, טלפון 058-406-7094 (tel:+972584067094), מייל meltonisrael@gmail.com;
+    alternative service channels (phone, WhatsApp, phone orders), physical accessibility of
+    the store at רחוב המחקר 12, לוד: "בעסק קיימת חניית נכים וכניסה נגישה" (toilets and
+    service counter: leave as editable fields, not shown until confirmed), and an
+    accessibility feedback form. Text comes from settings so the admin can edit it.
 ```
 
 ---
