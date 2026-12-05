@@ -44,3 +44,5 @@ use the editor.
 - Search params: pass zod v4 schemas directly to `validateSearch` with `.default(x).catch(x)`; don't use `@tanstack/zod-adapter`. Why: the adapter's `fallback` breaks types with zod v4.
 - Owner-facing rules (pricing, delivery, calculators, permissions) have tests in `src/test/`. Why: keep business rules verified.
 - Product photos are CDN asset pointers in `src/assets/products/*.asset.json`, referenced from `src/mocks/images.ts`. Why: keep binaries out of the repo.
+- The Cloudflare backend lives in `worker/` (D1 via `worker/lib/store.ts`) and is mounted by the `/api` hook in `src/server.ts`; routes must match `src/lib/api.ts` exactly. Keep that hook and `worker/` when regenerating files. Why: one Worker serves the site and the API.
+- `src/server.ts` reads Worker bindings from `globalThis.__env__` (nitro doesn't pass env) and runs SSR inside `runWithRequest` so relative `/api` fetches work during SSR. Why: otherwise D1 and SSR data loading break on Cloudflare.

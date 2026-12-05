@@ -1,27 +1,123 @@
 // Melton API — mounted under /api/* by src/server.ts (the site's Worker entry).
-// Everything else on the domain is the TanStack Start site.
+// Routes match src/lib/api.ts exactly. Data lives in Cloudflare D1 (binding "DB").
+import type { Env } from "./lib/d1";
+import { errorResponse, HttpError, json } from "./lib/http";
+import { Store } from "./lib/store";
+import * as admin from "./routes/admin";
+import * as pub from "./routes/public";
+import type { Ctx } from "./routes/public";
 
-export interface ApiEnv {
-  // D1 / R2 / secrets bindings get added here as the backend grows.
-  [key: string]: unknown;
+export type ApiEnv = Env;
+
+type Handler = (ctx: Ctx) => Promise<Response>;
+type Route = { method: string; pattern: RegExp; keys: string[]; handler: Handler };
+
+const routes: Route[] = [];
+function route(method: string, path: string, handler: Handler) {
+  const keys: string[] = [];
+  const pattern = new RegExp(`^${path.replace(/:(\w+)/g, (_, k: string) => (keys.push(k), "([^/]+)"))}$`);
+  routes.push({ method, pattern, keys, handler });
 }
 
-const json = (data: unknown, status = 200) =>
-  new Response(JSON.stringify(data), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
-  });
+// Public store
+route("GET", "/settings", pub.getSettings);
+route("GET", "/categories", pub.getCategories);
+route("GET", "/products", pub.getProducts);
+route("GET", "/products/sale", pub.getSaleProducts);
+route("GET", "/products/:slug/related", pub.getRelatedProducts);
+route("GET", "/products/:slug", pub.getProduct);
+route("GET", "/delivery/cities", pub.getCities);
+route("POST", "/delivery/quote", pub.getDeliveryQuote);
+route("POST", "/orders", pub.createOrder);
+route("POST", "/orders/:number/pay", pub.startCheckoutPayment);
+route("GET", "/orders/:number/confirmation", pub.getOrderConfirmation);
+route("POST", "/track/lookup", pub.findOrder);
+route("GET", "/track/:token", pub.trackOrder);
+route("POST", "/quotes", pub.createQuoteRequest);
+route("POST", "/messages", pub.sendMessage);
+route("GET", "/pay/:token", pub.getPaymentRequest);
+route("POST", "/pay/:token/start", pub.startPayment);
+route("GET", "/pay/:token/status", pub.getPaymentStatus);
+route("POST", "/pay/:token/callback", pub.requestCallback);
+
+// Admin (Cloudflare Access)
+route("GET", "/admin/me", admin.getMe);
+route("GET", "/admin/products", admin.listProducts);
+route("POST", "/admin/products/in-orders", admin.productsInOrders);
+route("POST", "/admin/products/bulk/status", admin.setProductsStatus);
+route("POST", "/admin/products/bulk/delete", admin.deleteProducts);
+route("POST", "/admin/products/bulk/category", admin.moveProductsToCategory);
+route("POST", "/admin/products/bulk/price", admin.changePricesByPercent);
+route("POST", "/admin/products/import", admin.importProducts);
+route("GET", "/admin/products/:id", admin.getProduct);
+route("PUT", "/admin/products/:id", admin.saveProduct);
+route("PATCH", "/admin/products/:id", admin.quickUpdateProduct);
+route("POST", "/admin/products/:id/duplicate", admin.duplicateProduct);
+route("GET", "/admin/categories", admin.listCategories);
+route("POST", "/admin/categories/reorder", admin.reorderCategories);
+route("PUT", "/admin/categories/:id", admin.saveCategory);
+route("DELETE", "/admin/categories/:id", admin.deleteCategory);
+route("POST", "/admin/categories/:id/move-products", admin.moveCategoryProducts);
+route("GET", "/admin/promotions", admin.getPromotions);
+route("PUT", "/admin/promotions/banners", admin.saveBanners);
+route("PUT", "/admin/promotions/sale", admin.saveSaleProducts);
+route("GET", "/admin/zones", admin.listZones);
+route("PUT", "/admin/zones/:id", admin.saveZone);
+route("DELETE", "/admin/zones/:id", admin.deleteZone);
+route("GET", "/admin/quotes", admin.listQuotes);
+route("PATCH", "/admin/quotes/:id", admin.updateQuote);
+route("GET", "/admin/users", admin.listUsers);
+route("POST", "/admin/users", admin.inviteUser);
+route("PATCH", "/admin/users/:id", admin.updateUser);
+route("GET", "/admin/settings", admin.getAdminSettings);
+route("PUT", "/admin/settings", admin.saveSettings);
+route("GET", "/admin/orders", admin.listOrders);
+route("POST", "/admin/orders", admin.createManualOrder);
+route("GET", "/admin/orders/:number", admin.getOrder);
+route("PATCH", "/admin/orders/:number", admin.updateOrder);
+route("POST", "/admin/orders/:number/status", admin.changeOrderStatus);
+route("POST", "/admin/orders/:number/mark-paid", admin.markOrderPaid);
+route("POST", "/admin/orders/:number/resend-tracking", admin.resendTrackingLink);
+route("POST", "/admin/orders/:number/payment-requests", admin.createPaymentRequest);
+route("GET", "/admin/payment-requests", admin.listPaymentRequests);
+route("POST", "/admin/payment-requests/:id/resend", admin.resendPaymentRequest);
+route("POST", "/admin/payment-requests/:id/cancel", admin.cancelPaymentRequest);
+route("POST", "/admin/payment-requests/:id/mark-paid", admin.markPaymentRequestPaid);
+route("GET", "/admin/audit", admin.listAudit);
 
 export function isApiRequest(request: Request): boolean {
   return new URL(request.url).pathname.startsWith("/api/");
 }
 
-export async function handleApi(request: Request, _env: ApiEnv): Promise<Response> {
-  const { pathname } = new URL(request.url);
+export async function handleApi(request: Request, env: ApiEnv): Promise<Response> {
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/^\/api/, "").replace(/\/$/, "") || "/";
 
-  if (pathname === "/api/health") {
-    return json({ ok: true, service: "melton-shop", time: new Date().toISOString() });
+  if (path === "/health") return json({ ok: true, service: "melton-shop", db: !!env.DB, time: new Date().toISOString() });
+
+  // State-changing calls must come from our own pages (blocks cross-site form posts).
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    const origin = request.headers.get("origin");
+    if (origin && origin !== url.origin) return errorResponse(403, "בקשה ממקור לא מורשה");
   }
 
-  return json({ error: { code: "not_found", message: "הנתיב לא נמצא" } }, 404);
+  let methodMismatch = false;
+  for (const r of routes) {
+    const m = r.pattern.exec(path);
+    if (!m) continue;
+    if (r.method !== request.method) {
+      methodMismatch = true;
+      continue;
+    }
+    if (!env.DB) return errorResponse(503, "מסד הנתונים לא מחובר");
+    const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1] ?? "")]));
+    try {
+      return await r.handler({ request, env, store: new Store(env.DB), url, params });
+    } catch (e) {
+      if (e instanceof HttpError) return errorResponse(e.status, e.message);
+      console.error("[api]", request.method, path, e);
+      return errorResponse(500, "שגיאה בשרת. נסו שוב בעוד רגע.");
+    }
+  }
+  return errorResponse(methodMismatch ? 405 : 404, "הנתיב לא נמצא");
 }

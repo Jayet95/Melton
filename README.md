@@ -10,7 +10,8 @@
 | תיקייה | מה יש בה |
 |---|---|
 | `src/` | האתר (Lovable · TanStack Start · React · Tailwind). כל הנתונים דרך `src/lib/api.ts` |
-| `worker/api.ts` | ה-API של Cloudflare תחת `/api/*`, מחובר דרך `src/server.ts` (Worker אחד לאתר ול-API) |
+| `worker/` | ה-API של Cloudflare תחת `/api/*` (`api.ts` נתבים, `routes/` לוגיקה, `lib/` D1/הרשאות), מחובר דרך `src/server.ts` |
+| `worker/db/` | סכמת D1 (`migrations/`) ו-`seed.sql` (קטלוג לדוגמה) |
 | `wrangler.jsonc` | הגדרות ה-Worker `melton-shop` (דומיין `shop.melton-g.com`). nitro ממזג אותו ל-`.output/server/wrangler.json` |
 | `coming-soon/` | דף "האתר בבנייה" שכרגע באוויר ב-shop.melton-g.com |
 | `scripts/preview-config.mjs` | הופך את ה-build ל-Worker תצוגה מקדימה (`melton-shop-preview`, בלי הדומיין) |
@@ -21,12 +22,37 @@
 npm install --legacy-peer-deps
 npm run dev              # פיתוח (מצב mock — בלי VITE_API_URL)
 npm test                 # בדיקות כללי עסק
-npm run build            # build ל-Cloudflare → .output/
-npm run deploy:preview   # תצוגה מקדימה: https://melton-shop-preview.jayet95.workers.dev
+npm run build:cf         # build ל-Cloudflare עם ה-API האמיתי → .output/
+npm run deploy:preview   # תצוגה מקדימה (DB נפרד): https://melton-shop-preview.jayet95.workers.dev
+npm run deploy:live      # ⚠️ האתר המלא ל-shop.melton-g.com (מחליף את דף "בבנייה")
+npm run db:migrate       # הרצת migrations חדשים על D1 של פרודקשן
+npm run seed:generate    # יצירה מחדש של worker/db/seed.sql מהקטלוג לדוגמה
 npx wrangler deploy --config coming-soon/wrangler.jsonc   # פרסום מחדש של דף "בבנייה"
 ```
 
 ברשת העבודה (Cato) צריך לפני פקודות wrangler/npm:
 `$env:NODE_EXTRA_CA_CERTS = "$env:USERPROFILE\.certs\cato-root.pem"`
 
-> העלאת האתר המלא ל-shop.melton-g.com (`npx wrangler deploy --config .output/server/wrangler.json` אחרי `npm run build`) רק כשה-API האמיתי מחובר. במצב mock ההזמנות לא נשמרות.
+## מסד נתונים (D1)
+| DB | שימוש |
+|---|---|
+| `melton-shop` | פרודקשן (shop.melton-g.com) |
+| `melton-shop-preview` | התצוגה המקדימה — הזמנות בדיקה לא נוגעות בנתונים אמיתיים |
+
+שני ה-DB כוללים קטלוג לדוגמה (72 מוצרים, מחירים ומלאי לדוגמה — לעדכן באדמין) ושני מנהלים.
+הוספת מנהל ידנית (או מהאדמין: משתמשים → הוספה):
+```sh
+npx wrangler d1 execute melton-shop --remote --command "INSERT INTO users (id,email,data) VALUES ('u-x','name@example.com','{\"id\":\"u-x\",\"name\":\"שם\",\"email\":\"name@example.com\",\"role\":\"admin\",\"active\":true,\"invited\":false}')"
+```
+
+## אדמין והתחברות
+`/admin` ו-`/api/admin/*` מוגנים ע"י **Cloudflare Access**. עד שמגדירים אותו, האדמין בענן מחזיר "נדרשת התחברות".
+1. Cloudflare → Zero Trust → Access → Applications → Self-hosted, דומיין `shop.melton-g.com`, נתיבים `/admin*` ו-`/api/admin/*`, מדיניות: המיילים של המנהלים (One-time PIN במייל).
+2. להעתיק את ה-team domain (`xxx.cloudflareaccess.com`) ואת ה-AUD של האפליקציה:
+   `npx wrangler secret put ACCESS_TEAM_DOMAIN` · `npx wrangler secret put ACCESS_AUD`
+3. מקומית (`wrangler dev`) אפשר בלי Access: `--var DEV_ADMIN_EMAIL:<מייל של מנהל>` — עובד רק מ-localhost.
+
+## מה עוד לא מחובר
+- **סליקה**: אין סולק. הזמנה מהאתר נשארת "ממתינה לתשלום" והחנות גובה בטלפון / בדרישת תשלום ("קישור חיצוני" כבר עובד).
+- **SMS / מייל / וואטסאפ**: `worker/lib/notify.ts` רק רושם ללוג.
+- **תמונות מוצרים**: אין עדיין העלאה ל-R2; כרגע תמונה להמחשה.

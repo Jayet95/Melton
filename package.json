@@ -13,7 +13,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build:preview": "vite build --mode preview",
-    "deploy:preview": "npm run build:preview && node scripts/preview-config.mjs && npx --yes wrangler@4 deploy --config .output/server/wrangler.preview.json"
+    "deploy:preview": "npm run build:preview && node scripts/preview-config.mjs && npx --yes wrangler@4 deploy --config .output/server/wrangler.preview.json",
+    "build:cf": "vite build --mode cloudflare",
+    "seed:generate": "tsx scripts/make-seed.ts",
+    "db:migrate": "wrangler d1 migrations apply melton-shop --remote",
+    "deploy:live": "npm run build:cf && wrangler deploy --config .output/server/wrangler.json"
   },
   "overrides": {
     "rolldown": "1.2.1",

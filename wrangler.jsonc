@@ -2,10 +2,21 @@
   // Melton shop — one Worker serves the TanStack Start site and the API under /api/*.
   // `npm run build` (nitro, cloudflare target) merges this into .output/server/wrangler.json;
   // nitro sets "main" and "assets" itself, so they are not declared here.
-  // D1 / R2 bindings go here when the backend lands.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "melton-shop",
   "compatibility_date": "2025-11-01",
   "routes": [{ "pattern": "shop.melton-g.com", "custom_domain": true }],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      // Production data. The preview Worker uses "melton-shop-preview" (scripts/preview-config.mjs).
+      "database_name": "melton-shop",
+      "database_id": "98d2545c-9233-4063-97a7-8fbd7f627191",
+      "migrations_dir": "worker/db/migrations"
+    }
+  ]
+  // Secrets / vars (set with `wrangler secret put`, not here):
+  //   ACCESS_TEAM_DOMAIN, ACCESS_AUD — Cloudflare Access for /admin
+  //   TURNSTILE_SECRET — form bot protection (optional)
 }

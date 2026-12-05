@@ -27,7 +27,7 @@ import timber from "@/assets/products/timber.webp.asset.json";
 import waterproofBucket from "@/assets/products/waterproof-bucket.webp.asset.json";
 import wheelbarrow from "@/assets/products/wheelbarrow.webp.asset.json";
 
-const usePlaceholder = import.meta.env["VITE_MOCK_IMAGES"] === "placeholder";
+const usePlaceholder = import.meta.env?.["VITE_MOCK_IMAGES"] === "placeholder";
 const src = (asset: { url: string }) => (usePlaceholder ? "/placeholder-product.svg" : asset.url);
 
 export const heroImageUrl = src(hero);

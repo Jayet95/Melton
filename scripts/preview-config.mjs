@@ -11,6 +11,10 @@ config.name = "melton-shop-preview";
 delete config.routes;
 config.workers_dev = true;
 config.vars = { ...(config.vars ?? {}), MELTON_NOINDEX: "1" };
+// Separate database so test orders never touch production data.
+config.d1_databases = [
+  { binding: "DB", database_name: "melton-shop-preview", database_id: "461448c2-8ee2-4a80-b120-798b75e63013", migrations_dir: "../../worker/db/migrations" },
+];
 writeFileSync(out, JSON.stringify(config, null, 2));
 
 appendFileSync(".output/public/_headers", "\n/*\n  X-Robots-Tag: noindex, nofollow\n");

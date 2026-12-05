@@ -4,6 +4,7 @@ import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 // Melton's own Cloudflare API (worker/api.ts) shares this Worker under /api/*.
 import { handleApi, isApiRequest, type ApiEnv } from "../worker/api";
+import { runWithRequest } from "../worker/ssr-fetch";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -59,7 +60,7 @@ export default {
     }
     try {
       const handler = await getServerEntry();
-      const response = await normalizeCatastrophicSsrResponse(await handler.fetch(request, env, ctx));
+      const response = await normalizeCatastrophicSsrResponse(await runWithRequest(request, bindings, () => handler.fetch(request, env, ctx)));
       // Preview Worker only (scripts/preview-config.mjs sets MELTON_NOINDEX): keep it out of search.
       if (bindings["MELTON_NOINDEX"]) {
         const tagged = new Response(response.body, response);

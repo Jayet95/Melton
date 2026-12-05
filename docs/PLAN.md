@@ -155,6 +155,7 @@ profiles(id, role[customer|contractor|admin], full_name, phone, company, price_t
 - אין חשבונות לקוח בשלב הראשון. הלקוח מזמין כאורח ומקבל לינק מעקב.
 
 ## API (ה-Worker)
+> המימוש בפועל: `worker/api.ts` (רשימת הנתיבים המלאה, תואמת ל-`src/lib/api.ts`). הטבלה למטה היא התכנון המקורי.
 | נתיב | תיאור |
 |---|---|
 | `GET /api/catalog/categories` | עץ קטגוריות |
