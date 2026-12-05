@@ -21,7 +21,10 @@ BRAND & STYLE
 - Feel: solid, trustworthy, industrial but clean. Not cheap-looking.
 - Palette: concrete gray (#3F4448), warm cement beige (#E8E2D6), and a strong
   safety-orange accent (#F26B1D) for CTAs. White cards, generous spacing, rounded-lg corners.
-- Simple text logo "מלטון" with a small brick/block icon.
+- Logo: bold wordmark "מלטון" (Heebo 900) with a small stacked-blocks icon; under it the
+  legal name "מלטון חברה למסחר וייצור בע״מ" in small text. (If a logo file is uploaded, use it instead.)
+- Contact email everywhere (header contact, footer, contact page, order emails): meltonisrael@gmail.com
+- Footer copyright: "© מלטון חברה למסחר וייצור בע״מ. כל הזכויות שמורות."
 - Fully responsive, mobile-first (most customers are contractors on their phones).
 
 PAGES (use realistic Hebrew mock data for now, no backend yet)
