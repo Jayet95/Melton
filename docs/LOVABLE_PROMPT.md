@@ -33,7 +33,8 @@ BRAND & STYLE
 - Store phone + WhatsApp: 052-382-2500. Use it for the header phone button (tel:+972523822500),
   every "דברו איתנו בוואטסאפ" button (https://wa.me/972523822500), and a floating WhatsApp
   button bottom-right (aria-label "שיחה בוואטסאפ"; must not overlap the accessibility button
-  bottom-left). Opening hours: 08:00–16:00 (shown in header on desktop, footer, contact page;
+  bottom-left). Opening hours: Sunday–Friday 08:00–16:00, Saturday closed
+  ("א׳–ו׳ 08:00–16:00, שבת סגור") (shown in header on desktop, footer, contact page;
   editable in admin settings). Show "פתוח עכשיו" / "סגור עכשיו" based on Israel time.
 - Footer copyright: "© מלטון חברה למסחר וייצור בע״מ. כל הזכויות שמורות."
 - Fully responsive, mobile-first (most customers are contractors on their phones).
@@ -47,7 +48,7 @@ PAGES (use realistic Hebrew mock data for now, no backend yet)
    - Category grid with image cards.
    - "מבצעים החודש" product carousel.
    - Footer: address "רחוב המחקר 12, לוד" with "נווט ב-Waze" and "Google Maps" links,
-     opening hours "08:00–16:00", phone + WhatsApp 052-382-2500 (tel:+972523822500,
+     opening hours "א׳–ו׳ 08:00–16:00, שבת סגור", phone + WhatsApp 052-382-2500 (tel:+972523822500,
      https://wa.me/972523822500), meltonisrael@gmail.com, links to תקנון,
      מדיניות ביטולים, הצהרת נגישות, צור קשר.
    - Contact page "/contact": address, embedded map (Google Maps embed iframe with a Hebrew
