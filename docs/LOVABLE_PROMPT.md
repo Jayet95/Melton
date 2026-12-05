@@ -1,6 +1,8 @@
 # פרומפטים ל-Lovable
 
 הפרומפטים כתובים באנגלית (Lovable מבין אנגלית הכי טוב), אבל כל הטקסט באתר יהיה בעברית.
+
+> ⚠️ **ה-Backend הוא Cloudflare, לא Supabase.** אם Lovable מציע לחבר Supabase או Lovable Cloud, לסרב. Lovable בונה רק את ה-frontend. ה-API (Cloudflare Worker + D1 + R2) נבנה בריפו בתיקייה `worker/`.
 מומלץ לשלוח את **פרומפט 1** קודם, לבדוק את התוצאה, ואז את השאר אחד אחד.
 
 ---
@@ -67,8 +69,17 @@ like נשר, תרמוקיר, סיקה, טמבור, כרמית, אורבונד):
 איטום, דבקים וריצוף, צבעים, אינסטלציה, כלי עבודה ואביזרים, עצים ותבניות.
 
 TECH
-- React + TypeScript + Tailwind + shadcn/ui. Keep product/category data in a typed
-  mock data module that is easy to replace later with Supabase queries.
+- React + TypeScript + Tailwind + shadcn/ui. Vite build output must stay in "dist".
+- DO NOT add Supabase, Lovable Cloud, Firebase or any other backend. The backend is a
+  Cloudflare Worker that serves the API under "/api" on the same domain.
+- ALL data access goes through ONE module "src/lib/api.ts" with typed async functions
+  (getCategories, getProducts(filters), getProduct(slug), getDeliveryQuote, createOrder,
+  trackOrder(token), createQuoteRequest, and admin functions). Use TanStack Query in
+  components; never import mock data directly in components.
+  Inside api.ts: if import.meta.env.VITE_API_URL is empty -> return mock data from
+  "src/mocks/*" (with a small fake delay); otherwise fetch(`${VITE_API_URL}/...`).
+- Shared types in "src/types/*.ts" (Product, Category, Order, OrderStatus, ...).
+  Prices are integers in agorot; format with a helper formatILS().
 - Cart state in a React context persisted to localStorage.
 - Accessibility: semantic HTML, alt text in Hebrew, keyboard navigable, visible focus states.
 ```
@@ -78,8 +89,11 @@ TECH
 ## פרומפט 2 — Checkout ומעקב הזמנה
 
 ```
-Add the checkout flow and order tracking. Still mock data, but structure it so it can
-be wired to Supabase and an Israeli payment gateway later.
+Add the checkout flow and order tracking. All data via src/lib/api.ts (mock mode for now).
+The real backend will be a Cloudflare Worker under /api and an Israeli payment gateway.
+Add Cloudflare Turnstile widget placeholder on the checkout and quote forms
+(site key from VITE_TURNSTILE_SITE_KEY; skip the widget when it's empty).
+Tracking page refreshes the order every 20 seconds and on window focus (no websockets).
 
 CHECKOUT "/checkout" (stepper: פרטים → משלוח → תשלום):
 - Step 1 פרטים: שם מלא, טלפון נייד (Israeli format validation 05X-XXXXXXX), אימייל,
@@ -121,10 +135,14 @@ Also add "/track" page with a form: מספר הזמנה + טלפון → finds t
 ```
 Add a full admin panel under "/admin", in Hebrew, RTL, mobile-friendly
 (the store owner will often use it from his phone in the warehouse).
-Use mock data/state for now, structured so it can be wired to Supabase later.
+All data via src/lib/api.ts (mock mode for now); the real backend is a Cloudflare Worker.
 
 AUTH & ROLES
-- "/admin/login" page (email + password, mock for now). All /admin routes are protected.
+- NO login page and no password handling in the app: /admin is protected by Cloudflare
+  Access at the edge (it shows its own login screen before the page loads).
+- On load, the admin area calls api.getMe() -> GET /api/admin/me -> { email, role }.
+  In mock mode return { email: "admin@example.com", role: "admin" }. If the call returns
+  401/403 show a Hebrew "אין לך הרשאה" screen. "התנתקות" links to "/cdn-cgi/access/logout".
 - Two roles: "מנהל" (full access) and "עובד" (orders + stock only, cannot delete products
   or change prices). Hide/disable actions the role can't do.
 
@@ -219,30 +237,35 @@ Audit: every create/update/delete of products and status changes is recorded
 (who, when, what changed) and visible in an "היסטוריית שינויים" tab.
 ```
 
-> כשמחברים ל-Supabase (פרומפט 4): התמונות נשמרות ב-Storage bucket בשם `product-images`, ורק משתמשים עם תפקיד admin/staff יכולים לכתוב לטבלאות המוצרים והקטגוריות (RLS).
+> בשרת: התמונות נשמרות ב-Cloudflare R2, וההרשאות (admin/staff) נאכפות ב-Worker אחרי אימות Cloudflare Access.
 
 ---
 
-## פרומפט 4 — חיבור ל-Supabase (אחרי שה-UI מאושר)
+## פרומפט 4 — חיבור ל-API של Cloudflare (אחרי שה-UI מאושר)
+
+את ה-Backend עצמו (Worker, D1, R2) לא בונים ב-Lovable אלא בריפו (תיקיית `worker/`). מ-Lovable צריך רק לוודא ששכבת ה-API מתאימה לחוזה:
 
 ```
-Connect the project to Supabase and replace all mock data.
+Prepare the frontend for the real Cloudflare backend. Do not add any backend code
+or Supabase.
 
-Tables: categories, products, delivery_zones, orders, order_items, order_status_history,
-quote_requests, profiles(role: customer|contractor|admin, price_tier).
-- orders has a random unguessable tracking_token (not the order number) and status enum:
-  pending_payment, paid, seen, preparing, ready, out_for_delivery, delivered, cancelled, refunded.
-- A trigger inserts a row into order_status_history whenever orders.status changes.
-- RLS: public can read active products/categories; customers read only their own orders;
-  admins full access. The /track/:token page reads via a security-definer RPC
-  get_order_by_token(token) that returns only safe fields.
-- Use Supabase Realtime on orders + order_status_history so the tracking page and admin
-  board update live.
-- Seed the categories and mock products into the DB.
-- Checkout creates the order with status pending_payment, then calls an Edge Function
-  "create-payment" that returns a payment page URL (stub it — the provider will be
-  Grow / PayPlus / Cardcom). Add an Edge Function "payment-webhook" that verifies the
-  provider's signature and sets status to paid. Never store card data.
-- Edge Function "notify-customer" (stub) called on every status change to send SMS/email
-  with the tracking link.
+- Make sure every function in src/lib/api.ts matches this contract (JSON, prices in agorot):
+  GET  /api/catalog/categories
+  GET  /api/catalog/products?category=&brand=&min=&max=&unit=&inStock=&israeliStandard=&pickup=&sort=&page=
+       -> { items: Product[], total, facets: { brands: {name,count}[], units: {name,count}[], priceMin, priceMax } }
+  GET  /api/catalog/products/:slug -> { product, related: Product[] }
+  GET  /api/delivery/quote?city=&weightKg=&crane= -> { zone, fee, minOrder, available }
+  POST /api/orders { customer, delivery, items:[{productId, qty}], paymentMethod: "online"|"phone", turnstileToken }
+       -> { orderNumber, trackingToken, paymentUrl? }   (if paymentUrl -> window.location = paymentUrl)
+  GET  /api/track/:token -> { orderNumber, status, history:[{status, at, note}], items, totals, delivery }
+  POST /api/quotes
+  GET  /api/admin/me -> { email, role: "admin"|"staff" }
+  /api/admin/products (GET list with same filters, POST), /api/admin/products/:id (GET, PATCH, DELETE)
+  POST /api/admin/products/bulk { ids, action, value }
+  POST /api/admin/uploads (multipart "file") -> { url }
+  /api/admin/categories, /api/admin/orders, PATCH /api/admin/orders/:id/status { status, note, notifyCustomer }
+  /api/admin/zones, /api/admin/quotes, /api/admin/banners, /api/admin/staff, /api/admin/settings
+- Errors: { error: { code, message } } with Hebrew message; show it in a toast.
+- Always send credentials: "include" (Cloudflare Access cookie) for /api/admin calls.
+- Add a ".env.example" with VITE_API_URL= and VITE_TURNSTILE_SITE_KEY=.
 ```

@@ -13,13 +13,39 @@
 | שכבה | בחירה | למה |
 |---|---|---|
 | UI | Lovable (React + Vite + Tailwind + shadcn/ui) | מה שביקשת; מייצא קוד ל-GitHub |
-| Backend / DB / Auth | Supabase (אינטגרציה מובנית ב-Lovable) | Postgres, הרשאות RLS, Realtime לסטטוס חי, Edge Functions |
+| אחסון האתר + API | **Cloudflare Workers** (Static Assets + Hono) | Worker אחד מגיש גם את האתר (build של Vite) וגם את ה-API תחת `/api/*`, על אותו דומיין |
+| מסד נתונים | **Cloudflare D1** (SQLite) | זול, מהיר, מנוהל, מתחבר ישירות ל-Worker |
+| תמונות מוצרים | **Cloudflare R2** | אחסון קבצים בלי עלות תעבורה; הגשה דרך ה-Worker או דומיין `img.` |
+| התחברות אדמין | **Cloudflare Access** (Zero Trust) | מגן על `/admin` ו-`/api/admin` כבר ברמת הרשת. כניסה עם קוד במייל או Google. חינם עד 50 משתמשים |
+| הגנה מבוטים | **Cloudflare Turnstile** | בטופס ההזמנה ובבקשת הצעת מחיר, בלי CAPTCHA מעצבן |
+| דומיין ו-DNS | Cloudflare | SSL אוטומטי, CDN, הגנת DDoS |
 | סליקה | סולק ישראלי עם דף תשלום מאובטח: **Grow (משולם)** / **PayPlus** / **Cardcom** | תומכים בתשלומים, Bit, Apple/Google Pay, והפקת חשבונית. Stripe לא מתאים לעסק ישראלי |
 | חשבוניות | מובנה בסולק, או Morning (חשבונית ירוקה) | חובה חוקית לחשבונית מס/קבלה |
-| התראות | SMS / WhatsApp (למשל Twilio / 019 / Inforu) + מייל | הלקוח מקבל את לינק המעקב |
-| אחסון קוד | github.com/Jayet95/Melton | Lovable מסנכרן לריפו |
+| התראות | SMS / WhatsApp (למשל 019 / Inforu / Twilio) + מייל דרך Resend | הלקוח מקבל את לינק המעקב |
+| אחסון קוד | github.com/Jayet95/Melton | Lovable מסנכרן לריפו; Cloudflare מפרסם אוטומטית מכל push ל-`main` |
 
-> סליקה: אף פעם לא אוספים מספר כרטיס באתר שלנו. מפנים לדף תשלום של הסולק (או iframe שלו), והסולק מחזיר webhook ל-Edge Function שמסמן את ההזמנה כ"שולמה".
+### איך Lovable ו-Cloudflare עובדים יחד
+- **Lovable בונה רק את הצד של הלקוח (frontend)**. לא מפעילים Supabase ולא Lovable Cloud.
+- כל גישה לנתונים עוברת דרך קובץ אחד: `src/lib/api.ts`. אם המשתנה `VITE_API_URL` ריק (כמו בתצוגה של Lovable), הוא מחזיר נתוני דמה. בפרודקשן הוא פונה ל-`/api`.
+- **ה-Backend נכתב בריפו בתיקייה `worker/`** (Hono + D1 + R2), עם `wrangler.jsonc` בשורש. את החלק הזה נבנה כאן ב-Claude Code, לא ב-Lovable.
+- Cloudflare Workers Builds מחובר ל-GitHub: כל push ל-`main` מריץ `npm run build` ומפרסם את האתר ואת ה-API יחד.
+
+```
+Melton/
+├─ src/              ← Lovable (React)
+│  └─ lib/api.ts     ← שכבת API אחת (mock / אמיתי)
+├─ worker/           ← Cloudflare Worker (Hono)
+│  ├─ index.ts       ← /api/* ; כל השאר → האתר הסטטי
+│  ├─ routes/        ← catalog, orders, track, admin, payments
+│  └─ db/            ← migrations של D1 + seed
+├─ assets/logo/
+└─ wrangler.jsonc    ← D1, R2, משתנים סודיים
+```
+
+### עלויות (בערך)
+התוכנית החינמית של Workers, D1 ו-R2 מספיקה בדרך כלל לאתר בגודל כזה בהתחלה. אם צריך יותר, Workers Paid עולה כ-5$ לחודש. Access חינם עד 50 משתמשים. כדאי לבדוק את המחירים העדכניים באתר של Cloudflare.
+
+> סליקה: אף פעם לא אוספים מספר כרטיס באתר שלנו. מפנים לדף תשלום של הסולק (או iframe שלו), והסולק מחזיר webhook ל-`/api/payments/webhook` ב-Worker שמסמן את ההזמנה כ"שולמה".
 
 ## עמודים
 **לקוח**
@@ -65,11 +91,11 @@
 
 ## לינק מעקב
 - כל הזמנה מקבלת `tracking_token` אקראי (UUID/32 תווים) — לא את מספר ההזמנה, כדי שאי אפשר לנחש לינקים של אחרים.
-- `/track/:token` קורא דרך Edge Function (או RPC עם `security definer`) שמחזיר רק שדות בטוחים.
-- Supabase Realtime מרענן את הציר בזמן אמת.
+- `/track/:token` קורא ל-`GET /api/track/:token`, שמחזיר רק שדות בטוחים (בלי טלפון מלא, בלי פרטי תשלום).
+- הדף מתעדכן אוטומטית כל 20 שניות (polling) ובכל חזרה ללשונית. זה פשוט וזול. אם בעתיד נרצה עדכון מיידי, אפשר לעבור ל-Durable Objects עם WebSocket.
 - הלינק נשלח ב-SMS/מייל אחרי תשלום, ובכל עדכון סטטוס.
 
-## מודל נתונים (Supabase)
+## מודל נתונים (Cloudflare D1 / SQLite)
 ```
 categories(id, name_he, slug, parent_id, image_url, sort)
 products(id, category_id, name_he, slug, brand, description_he, price, unit, unit_label_he,
@@ -83,7 +109,28 @@ order_status_history(id, order_id, status, note, changed_by, created_at)
 quote_requests(id, name, phone, company, items jsonb, notes, status, created_at)
 profiles(id, role[customer|contractor|admin], full_name, phone, company, price_tier)
 ```
-RLS: לקוחות רואים רק את ההזמנות שלהם; admin רואה הכול; מעקב אנונימי רק דרך ה-token.
+ב-D1 אין מערכים ו-jsonb, אז `images`, `cities`, `specs` ו-`items` נשמרים כטקסט JSON. מחירים נשמרים באגורות (INTEGER) כדי למנוע שגיאות עיגול.
+אין RLS, אז ההרשאות נאכפות ב-Worker:
+- נתיבים ציבוריים (`/api/catalog`, `/api/track/:token`, `POST /api/orders`) מחזירים רק מה שמותר.
+- `/api/admin/*` מוגן ע"י Cloudflare Access. ה-Worker מאמת את ה-JWT שבכותרת `Cf-Access-Jwt-Assertion` ומוצא את התפקיד לפי המייל בטבלת `staff(email, role[admin|staff], active)`.
+- אין חשבונות לקוח בשלב הראשון. הלקוח מזמין כאורח ומקבל לינק מעקב.
+
+## API (ה-Worker)
+| נתיב | תיאור |
+|---|---|
+| `GET /api/catalog/categories` | עץ קטגוריות |
+| `GET /api/catalog/products?category=&brand=&min=&max=&unit=&inStock=&sort=&page=` | רשימה מסוננת + ספירות לפילטרים |
+| `GET /api/catalog/products/:slug` | מוצר + משלימים |
+| `GET /api/delivery/quote?city=&weightKg=&crane=` | חישוב דמי משלוח |
+| `POST /api/orders` | יצירת הזמנה (בדיקת Turnstile, מחירים מחושבים בשרת) → `{orderNumber, trackingToken, paymentUrl?}` |
+| `GET /api/track/:token` | מעקב ציבורי |
+| `POST /api/quotes` | בקשת הצעת מחיר |
+| `POST /api/payments/webhook` | עדכון מהסולק (אימות חתימה) |
+| `GET /api/admin/me` | המייל והתפקיד של המשתמש המחובר |
+| `GET/POST/PATCH/DELETE /api/admin/products…` | ניהול מוצרים |
+| `POST /api/admin/uploads` | העלאת תמונה ל-R2 |
+| `PATCH /api/admin/orders/:id/status` | שינוי סטטוס + התראה ללקוח |
+| `…/api/admin/categories, zones, quotes, banners, staff, settings` | שאר מסכי הניהול |
 
 ## דגשים ייחודיים לחומרי בנייה
 - **מחשבון כמות**: מ"ר ריצוף → כמה ארגזים (+10% פחת); נפח בטון → מ"ק; קיר → כמה בלוקים.
@@ -94,10 +141,10 @@ RLS: לקוחות רואים רק את ההזמנות שלהם; admin רואה �
 
 ## שלבי ביצוע
 1. **UI ב-Lovable** עם נתוני דמה (הפרומפט ב-`LOVABLE_PROMPT.md`).
-2. חיבור Supabase: טבלאות, RLS, seed של קטגוריות ומוצרים.
+2. הקמת Cloudflare: Worker, D1 (migrations + seed), R2, Access ל-`/admin`, חיבור GitHub לפרסום אוטומטי.
 3. עגלה + Checkout + יצירת הזמנה ב-`pending_payment`.
-4. סליקה: Edge Function שיוצרת דף תשלום אצל הסולק + webhook לעדכון `paid`.
-5. מעקב הזמנה + Realtime + התראות SMS/מייל.
+4. סליקה: `POST /api/orders` יוצר דף תשלום אצל הסולק, ו-webhook מעדכן ל-`paid`. בשלב הראשון אפשר גם "תשלום טלפוני" דרך המסוף הקיים.
+5. מעקב הזמנה (polling) + התראות SMS/מייל.
 6. פאנל ניהול.
 7. דומיין, SEO בעברית, Google Analytics, הצהרת נגישות (תקן 5568 — חובה בישראל).
 
