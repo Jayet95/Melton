@@ -94,6 +94,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     // Each content route, / included, must still set its own head(). Never add og:image or
     // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
+      // Google Merchant Center / Search Console ownership of shop.melton-g.com. Keep it.
+      { name: "google-site-verification", content: "lx30s5LINoqxKodc7sfniYGXLY-YaeJQY7GWpOS6z1I" },
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: t("מלטון מסחר וחומרי בנייה") },
