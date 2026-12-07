@@ -159,7 +159,7 @@ function AdminProducts() {
                         value={p.price / 100}
                         label={`מחיר ${p.name}`}
                         disabled={!can(user.role, "products.price")}
-                        display={formatILS(p.price)}
+                        display={p.price > 0 ? formatILS(p.price) : <span className="text-muted-foreground">לפי הצעה</span>}
                         onSave={(v) => {
                           if (v <= 0) return false;
                           quick.mutate({ id: p.id, field: "price", value: shekelsToAgorot(v) });

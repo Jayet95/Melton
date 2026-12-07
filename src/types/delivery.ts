@@ -17,6 +17,10 @@ export type FulfilmentMethod = "delivery" | "pickup";
 export interface DeliveryQuote {
   zoneId: string;
   zoneName: string;
+  /** Trucks needed for the order's weight; fees below are already multiplied by it. */
+  trucks: number;
+  /** Fee for one truck. */
+  feePerTruck: number;
   baseFee: number;
   craneFee: number;
   total: number;

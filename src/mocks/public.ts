@@ -1,6 +1,7 @@
 /** Mock implementations of the public API (mock mode only). Money in agorot. */
 import { brandCounts, filterProducts, priceBounds, sortProducts, type CatalogFilters } from "@/lib/catalog-filters";
 import { isIsraeliMobile, maskPhone, normalizePhone, quoteForZone } from "@/lib/checkout";
+import { DEFAULT_SETTINGS } from "@/lib/settings-defaults";
 import type { Category, Product, ProductListResult, ProductQuery, SaleUnit } from "@/types/catalog";
 import type { DeliveryQuote, Unloading } from "@/types/delivery";
 import type { CreateOrderInput, CreateOrderResult, Order, OrderStatus, PublicOrder, StartPaymentResult } from "@/types/order";
@@ -68,9 +69,9 @@ export async function getCities(): Promise<{ zoneId: string; zoneName: string; c
   return delay(db().zones.map((z) => ({ zoneId: z.id, zoneName: z.name, cities: z.cities })), 40);
 }
 
-export async function getDeliveryQuote(input: { city: string; subtotal: number; unloading: Unloading }): Promise<DeliveryQuote | null> {
+export async function getDeliveryQuote(input: { city: string; subtotal: number; unloading: Unloading; weightKg?: number }): Promise<DeliveryQuote | null> {
   const zone = db().zones.find((z) => z.cities.includes(input.city));
-  return delay(zone ? quoteForZone(zone, input.subtotal, input.unloading) : null, 60);
+  return delay(zone ? quoteForZone(zone, input.subtotal, input.unloading, input.weightKg ?? 0, DEFAULT_SETTINGS.truckCapacityKg) : null, 60);
 }
 
 // ---------- Orders ----------
@@ -112,7 +113,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
   if (input.fulfilment.method === "delivery") {
     const zone = db().zones.find((z) => z.cities.includes(input.fulfilment.city ?? ""));
     if (!zone) throw new MockHttpError(400, "אין משלוח לעיר שנבחרה");
-    const q = quoteForZone(zone, subtotal, input.fulfilment.unloading ?? "manual");
+    const q = quoteForZone(zone, subtotal, input.fulfilment.unloading ?? "manual", weightKg, DEFAULT_SETTINGS.truckCapacityKg);
     if (q.belowMinimum) throw new MockHttpError(400, "ההזמנה מתחת למינימום לאזור");
     delivery = q.baseFee;
     crane = q.craneFee;

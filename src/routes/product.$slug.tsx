@@ -1,6 +1,6 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { BadgeCheck, ShoppingCart, Truck, Warehouse } from "lucide-react";
+import { BadgeCheck, FileText, ShoppingCart, Truck, Warehouse } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Breadcrumbs } from "@/components/store/Breadcrumbs";
@@ -96,6 +96,8 @@ function ProductView({ slug }: { slug: string }) {
 
   const category = categories.find((c) => c.slug === product.category);
   const soldOut = product.stock === "out";
+  // Price 0 = "price on request": no cart, ask for a quote instead.
+  const onRequest = product.price <= 0;
   const mainImage = product.images[activeImage] ?? product.images[0];
   const add = () => addItem(product, qty);
 
@@ -179,6 +181,18 @@ function ProductView({ slug }: { slug: string }) {
           </div>
 
           <div className="rounded-lg border border-border bg-card p-5 shadow-card">
+            {onRequest ? (
+              <>
+                <p className="text-3xl font-extrabold text-foreground">מחיר לפי הצעה</p>
+                <p className="mt-1 text-sm text-muted-foreground">{product.unitLabel} · השאירו פרטים ונחזור אליכם עם מחיר, או התקשרו אלינו.</p>
+                <Button asChild size="lg" className="mt-5 w-full font-bold">
+                  <Link to="/quote" search={{ item: product.name }}>
+                    <FileText aria-hidden="true" /> בקשת הצעת מחיר
+                  </Link>
+                </Button>
+              </>
+            ) : (
+            <>
             <p className="flex flex-wrap items-baseline gap-x-2">
               <span className="text-4xl font-extrabold tabular-nums text-foreground">{formatILS(product.price)}</span>
               <span className="text-base text-muted-foreground">/ {product.unitLabel}</span>
@@ -199,6 +213,8 @@ function ProductView({ slug }: { slug: string }) {
                 {soldOut ? "אזל מהמלאי" : "הוספה לעגלה"}
               </Button>
             </div>
+            </>
+            )}
             <ul className="mt-5 grid gap-2 border-t border-border pt-4 text-sm sm:grid-cols-2">
               <li className="flex items-center gap-2">
                 <Truck className="size-4 text-primary" aria-hidden="true" /> משלוח עם מנוף עד האתר
@@ -241,6 +257,15 @@ function ProductView({ slug }: { slug: string }) {
       )}
 
       {/* Sticky add-to-cart bar on mobile */}
+      {onRequest ? (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 p-3 shadow-raised backdrop-blur lg:hidden">
+          <Button asChild className="h-11 w-full font-bold">
+            <Link to="/quote" search={{ item: product.name }}>
+              <FileText aria-hidden="true" /> בקשת הצעת מחיר
+            </Link>
+          </Button>
+        </div>
+      ) : (
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 p-3 shadow-raised backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-7xl items-center gap-3">
           <div className="min-w-0 shrink">
@@ -254,6 +279,7 @@ function ProductView({ slug }: { slug: string }) {
           </Button>
         </div>
       </div>
+      )}
     </div>
   );
 }

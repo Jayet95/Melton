@@ -119,6 +119,7 @@ export function CartProvider({ children, onAdded }: { children: ReactNode; onAdd
 
   const addItem = useCallback(
     (product: Product, qty: number, options?: { openDrawer?: boolean }) => {
+      if (product.price <= 0) return; // "price on request" products are quoted, not sold online
       dispatch({
         type: "add",
         line: { slug: product.slug, qty, name: product.name, brand: product.brand, sku: product.sku, price: product.price, unitLabel: product.unitLabel, image: product.images[0] ?? "", weightKg: product.weightKg },

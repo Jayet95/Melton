@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ShoppingCart } from "lucide-react";
+import { FileText, ShoppingCart } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,8 @@ export function ProductCard({ product, className, priority = false }: { product:
   const { addItem } = useCart();
   const [qty, setQty] = useState(1);
   const soldOut = product.stock === "out";
+  // Price 0 = "price on request": no cart, ask for a quote instead.
+  const onRequest = product.price <= 0;
   const image = product.images[0];
   const discount = product.oldPrice ? Math.round((1 - product.price / product.oldPrice) * 100) : 0;
 
@@ -44,6 +46,12 @@ export function ProductCard({ product, className, priority = false }: { product:
             {product.name}
           </Link>
         </h3>
+        {onRequest ? (
+          <div className="mt-auto">
+            <p className="text-lg font-extrabold text-foreground">מחיר לפי הצעה</p>
+            <p className="text-xs text-muted-foreground">{product.unitLabel} · צרו קשר לקבלת מחיר</p>
+          </div>
+        ) : (
         <div className="mt-auto">
           <p className="flex flex-wrap items-baseline gap-x-1.5">
             <span className="text-xl font-extrabold tabular-nums text-foreground">{formatILS(product.price)}</span>
@@ -59,6 +67,14 @@ export function ProductCard({ product, className, priority = false }: { product:
             כולל מע״מ
           </p>
         </div>
+        )}
+        {onRequest ? (
+          <Button asChild size="sm" variant="outline" className="mt-2 font-bold">
+            <Link to="/quote" search={{ item: product.name }} aria-label={`בקשת הצעת מחיר: ${product.name}`}>
+              <FileText aria-hidden="true" /> בקשת הצעת מחיר
+            </Link>
+          </Button>
+        ) : (
         <div className="mt-2 flex flex-wrap gap-2">
           <QuantityStepper value={qty} onChange={setQty} size="sm" label={`כמות עבור ${product.name}`} disabled={soldOut} />
           <Button
@@ -75,6 +91,7 @@ export function ProductCard({ product, className, priority = false }: { product:
             {soldOut ? "אזל" : "הוספה לעגלה"}
           </Button>
         </div>
+        )}
       </div>
     </article>
   );

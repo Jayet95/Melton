@@ -88,8 +88,8 @@ function CheckoutPage() {
 
   const isDelivery = delivery.method === "delivery";
   const { data: quote } = useQuery({
-    queryKey: ["delivery-quote", delivery.city, totals.subtotal, delivery.unloading],
-    queryFn: () => api.getDeliveryQuote({ city: delivery.city, subtotal: totals.subtotal, unloading: delivery.unloading }),
+    queryKey: ["delivery-quote", delivery.city, totals.subtotal, delivery.unloading, totals.weightKg],
+    queryFn: () => api.getDeliveryQuote({ city: delivery.city, subtotal: totals.subtotal, unloading: delivery.unloading, weightKg: totals.weightKg }),
     enabled: isDelivery && delivery.city !== "",
     staleTime: 60_000,
   });
@@ -303,6 +303,11 @@ function CheckoutPage() {
                       <p>
                         אזור משלוח: <span className="font-bold">{activeQuote.zoneName}</span> · דמי משלוח {formatILS(activeQuote.baseFee)} · ימי אספקה: {activeQuote.days.map((d) => WEEKDAY_NAMES[d]).join(", ")}
                       </p>
+                      {activeQuote.trucks > 1 && (
+                        <p className="mt-2 font-semibold">
+                          ההזמנה שוקלת כ־{formatWeight(totals.weightKg)} ולכן תסופק ב־{activeQuote.trucks} משאיות ({activeQuote.trucks} × {formatILS(activeQuote.feePerTruck)}).
+                        </p>
+                      )}
                       {activeQuote.belowMinimum && (
                         <p className="mt-2 flex gap-2 font-semibold text-destructive" role="alert">
                           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />

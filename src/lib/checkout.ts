@@ -40,14 +40,25 @@ export const customerSchema = z.object({
 export type CustomerDetails = z.infer<typeof customerSchema>;
 
 /** Delivery cost for a zone (agorot): base fee, plus the zone's crane fee when crane unloading is chosen. */
-export function quoteForZone(zone: DeliveryZone, subtotal: number, unloading: Unloading): DeliveryQuote {
-  const craneFee = unloading === "crane" ? zone.craneFee : 0;
+/** Trucks needed for `weightKg` (at least one); no capacity set = always one truck. */
+export function trucksNeeded(weightKg: number, truckCapacityKg?: number): number {
+  if (!truckCapacityKg || truckCapacityKg <= 0 || !(weightKg > 0)) return 1;
+  return Math.max(1, Math.ceil(weightKg / truckCapacityKg));
+}
+
+/** Delivery fee for a zone: the zone's fee (and crane fee) per truck, times the trucks the weight needs. */
+export function quoteForZone(zone: DeliveryZone, subtotal: number, unloading: Unloading, weightKg = 0, truckCapacityKg?: number): DeliveryQuote {
+  const trucks = trucksNeeded(weightKg, truckCapacityKg);
+  const craneFee = (unloading === "crane" ? zone.craneFee : 0) * trucks;
+  const baseFee = zone.baseFee * trucks;
   return {
     zoneId: zone.id,
     zoneName: zone.name,
-    baseFee: zone.baseFee,
+    trucks,
+    feePerTruck: zone.baseFee,
+    baseFee,
     craneFee,
-    total: zone.baseFee + craneFee,
+    total: baseFee + craneFee,
     minOrder: zone.minOrder,
     belowMinimum: subtotal < zone.minOrder,
     days: zone.days,

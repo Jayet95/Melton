@@ -29,6 +29,8 @@ export interface StoreSettings {
   hours: OpeningHoursDay[];
   logo: string | null;
   vatPercent: number;
+  /** Max load of one delivery truck (kg). Heavier orders are delivered (and charged) as several trucks. */
+  truckCapacityKg?: number;
   termsText: string;
   cancellationText: string;
   accessibility: AccessibilitySettings;

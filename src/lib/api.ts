@@ -87,7 +87,7 @@ export const api = {
   getSaleProducts: (): Promise<Product[]> => (IS_MOCK ? pub((m) => m.getSaleProducts()) : http("/products/sale")),
   getRelatedProducts: (slug: string): Promise<Product[]> => (IS_MOCK ? pub((m) => m.getRelatedProducts(slug)) : http(`/products/${encodeURIComponent(slug)}/related`)),
   getCities: (): Promise<CityGroup[]> => (IS_MOCK ? pub((m) => m.getCities()) : http("/delivery/cities")),
-  getDeliveryQuote: (input: { city: string; subtotal: number; unloading: Unloading }): Promise<DeliveryQuote | null> =>
+  getDeliveryQuote: (input: { city: string; subtotal: number; unloading: Unloading; weightKg?: number }): Promise<DeliveryQuote | null> =>
     IS_MOCK ? pub((m) => m.getDeliveryQuote(input)) : http("/delivery/quote", { method: "POST", body: input }),
   createOrder: (input: CreateOrderInput): Promise<CreateOrderResult> => (IS_MOCK ? pub((m) => m.createOrder(input)) : http("/orders", { method: "POST", body: input })),
   /** Starts the hosted payment for a new web order; redirect the browser when redirectUrl is set. */

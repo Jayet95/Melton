@@ -28,6 +28,8 @@ interface FormState {
   categoryId: string;
   subcategoryId: string;
   price: string;
+  /** Price 0 in the catalog: shown as "מחיר לפי הצעה", can't be added to the cart. */
+  priceOnRequest: boolean;
   salePrice: string;
   contractorPrice: string;
   unit: SaleUnit;
@@ -71,7 +73,8 @@ function toForm(p: AdminProduct): FormState {
     brand: p.brand,
     categoryId: p.categoryId,
     subcategoryId: p.subcategoryId ?? "",
-    price: toShekels(p.price),
+    price: p.price > 0 ? toShekels(p.price) : "",
+    priceOnRequest: p.price <= 0,
     salePrice: toShekels(p.salePrice),
     contractorPrice: toShekels(p.contractorPrice),
     unit: p.unit,
@@ -92,7 +95,7 @@ function toForm(p: AdminProduct): FormState {
 }
 
 const EMPTY: FormState = {
-  name: "", sku: "", brand: "", categoryId: "", subcategoryId: "", price: "", salePrice: "", contractorPrice: "",
+  name: "", sku: "", brand: "", categoryId: "", subcategoryId: "", price: "", priceOnRequest: false, salePrice: "", contractorPrice: "",
   unit: "unit", unitLabel: "יחידה", minQty: "1", step: "1", stockQty: "0", lowStockThreshold: "10", allowBackorder: false,
   weightKg: "0", requiresCrane: false, pickup: true, description: "", images: "", seoSlug: "", status: "active",
 };
@@ -158,8 +161,9 @@ function ProductEditor() {
       sku: form.sku,
       brand: form.brand,
       categoryId: form.categoryId,
-      price: num(form.price),
-      salePrice: optNum(form.salePrice),
+      // "Price on request" skips the price rules (stored as 0).
+      price: form.priceOnRequest ? 1 : num(form.price),
+      salePrice: form.priceOnRequest ? null : optNum(form.salePrice),
       contractorPrice: optNum(form.contractorPrice),
       unit: form.unit,
       unitLabel: form.unitLabel,
@@ -198,8 +202,8 @@ function ProductEditor() {
       subcategoryId: form.subcategoryId || null,
       descriptionHtml: textToHtml(form.description),
       images: form.images.split(/\s*\n\s*/).map((s) => s.trim()).filter(Boolean),
-      price: shekelsToAgorot(num(form.price)),
-      salePrice: optNum(form.salePrice) === null ? null : shekelsToAgorot(Number(form.salePrice)),
+      price: form.priceOnRequest ? 0 : shekelsToAgorot(num(form.price)),
+      salePrice: form.priceOnRequest || optNum(form.salePrice) === null ? null : shekelsToAgorot(Number(form.salePrice)),
       contractorPrice: optNum(form.contractorPrice) === null ? null : shekelsToAgorot(Number(form.contractorPrice)),
       unit: form.unit,
       unitLabel: form.unitLabel.trim() || SALE_UNIT_LABELS[form.unit],
@@ -288,12 +292,15 @@ function ProductEditor() {
           </Panel>
 
           <Panel title="מחיר ויחידת מכירה">
+            <div className="mb-3">
+              <Check label="מחיר לפי הצעה (בלי מחיר באתר – הלקוח מבקש הצעת מחיר)" checked={form.priceOnRequest} onChange={(v) => set("priceOnRequest", v)} disabled={ro || !canPrice} />
+            </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <Field label="מחיר (₪, כולל מע״מ)" name="price" error={errors["price"]} required>
-                {(p) => <input {...p} type="number" inputMode="decimal" min="0" step="0.01" value={form.price} onChange={(e) => set("price", e.target.value)} disabled={ro || !canPrice} className={adminInput} />}
+                {(p) => <input {...p} type="number" inputMode="decimal" min="0" step="0.01" value={form.price} onChange={(e) => set("price", e.target.value)} disabled={ro || !canPrice || form.priceOnRequest} className={adminInput} />}
               </Field>
               <Field label="מחיר מבצע (₪)" name="salePrice" error={errors["salePrice"]} hint="ריק = אין מבצע">
-                {(p) => <input {...p} type="number" inputMode="decimal" min="0" step="0.01" value={form.salePrice} onChange={(e) => set("salePrice", e.target.value)} disabled={ro || !canPrice} className={adminInput} />}
+                {(p) => <input {...p} type="number" inputMode="decimal" min="0" step="0.01" value={form.salePrice} onChange={(e) => set("salePrice", e.target.value)} disabled={ro || !canPrice || form.priceOnRequest} className={adminInput} />}
               </Field>
               <Field label="מחיר קבלן (₪)" name="contractorPrice" error={errors["contractorPrice"]} hint="ריק = כמו המחיר הרגיל">
                 {(p) => <input {...p} type="number" inputMode="decimal" min="0" step="0.01" value={form.contractorPrice} onChange={(e) => set("contractorPrice", e.target.value)} disabled={ro || !canPrice} className={adminInput} />}

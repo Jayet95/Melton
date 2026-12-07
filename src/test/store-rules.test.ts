@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { products as mockProducts } from "@/mocks/catalog";
 import { mockDeliveryZones as deliveryZones } from "@/mocks/delivery-zones";
 import { cartTotals } from "@/lib/cart-math";
-import { isDeliveryDateAllowed, isIsraeliMobile, maskPhone, quoteForZone as quoteDelivery } from "@/lib/checkout";
+import { isDeliveryDateAllowed, isIsraeliMobile, maskPhone, quoteForZone as quoteDelivery, trucksNeeded } from "@/lib/checkout";
 import { nextStatus, trackingSteps } from "@/lib/order-status";
 import { coverageUnits, tileBoxes, volumeUnits, wallBlocks } from "@/lib/calculators";
 import { brandCounts, filterProducts, sortProducts, type CatalogFilters } from "@/lib/catalog-filters";
@@ -74,6 +74,17 @@ describe("checkout rules", () => {
   it("delivery fee comes from the zone; crane adds the zone's crane fee", () => {
     expect(quoteDelivery(center, 100000, "manual").total).toBe(center.baseFee);
     expect(quoteDelivery(center, 100000, "crane").total).toBe(center.baseFee + center.craneFee);
+  });
+
+  it("charges one delivery per truck when the weight needs more than one truck", () => {
+    expect(trucksNeeded(12000, 12000)).toBe(1);
+    expect(trucksNeeded(12001, 12000)).toBe(2);
+    expect(trucksNeeded(30000, 12000)).toBe(3);
+    expect(trucksNeeded(50000, undefined)).toBe(1);
+    const q = quoteDelivery(center, 100000, "crane", 15000, 12000);
+    expect(q.trucks).toBe(2);
+    expect(q.feePerTruck).toBe(center.baseFee);
+    expect(q.total).toBe(2 * (center.baseFee + center.craneFee));
   });
 
   it("warns when the order is below the zone minimum", () => {

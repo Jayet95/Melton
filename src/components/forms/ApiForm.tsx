@@ -17,6 +17,7 @@ export interface FormField {
   placeholder?: string;
   autoComplete?: string;
   hint?: string;
+  defaultValue?: string;
 }
 
 /**
@@ -37,7 +38,7 @@ export function ApiForm({
   onSubmit: (values: Record<string, string>, turnstileToken: string) => Promise<unknown>;
 }) {
   const baseId = useId();
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(fields.filter((f) => f.defaultValue).map((f) => [f.name, f.defaultValue as string])));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [token, setToken] = useState("");
   const onToken = useCallback((t: string) => setToken(t), []);

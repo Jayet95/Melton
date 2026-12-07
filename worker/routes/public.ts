@@ -1,6 +1,7 @@
 // Public store API. Mirrors src/mocks/public.ts against D1.
 import { brandCounts, filterProducts, priceBounds, sortProducts, type CatalogFilters, type SortValue } from "@/lib/catalog-filters";
 import { isIsraeliMobile, maskPhone, normalizePhone, quoteForZone } from "@/lib/checkout";
+import { DEFAULT_SETTINGS } from "@/lib/settings-defaults";
 import type { Product, ProductListResult, SaleUnit } from "@/types/catalog";
 import type { Unloading } from "@/types/delivery";
 import type { CreateOrderInput, CreateOrderResult, Order, OrderItem, PublicOrder, StartPaymentResult } from "@/types/order";
@@ -102,9 +103,11 @@ export async function getCities({ store }: Ctx) {
 }
 
 export async function getDeliveryQuote({ store, request }: Ctx) {
-  const input = await readJson<{ city: string; subtotal: number; unloading: Unloading }>(request);
+  const input = await readJson<{ city: string; subtotal: number; unloading: Unloading; weightKg?: number }>(request);
   const zone = (await store.listZones()).find((z) => z.cities.includes(input.city));
-  return json(zone ? quoteForZone(zone, Number(input.subtotal) || 0, input.unloading === "crane" ? "crane" : "manual") : null);
+  const settings = await store.getSettings();
+  const capacity = settings.truckCapacityKg ?? DEFAULT_SETTINGS.truckCapacityKg;
+  return json(zone ? quoteForZone(zone, Number(input.subtotal) || 0, input.unloading === "crane" ? "crane" : "manual", Math.max(0, Number(input.weightKg) || 0), capacity) : null);
 }
 
 // ---------- Orders ----------
@@ -156,6 +159,7 @@ export async function createOrder({ store, env, request, url }: Ctx) {
     const p = active.find((x) => x.seo.slug === slug);
     if (!p) throw new HttpError(400, "מוצר לא קיים בקטלוג");
     if (stockStatus(p) === "out") throw new HttpError(409, `${p.name} אזל מהמלאי`);
+    if (effectivePrice(p, now) <= 0) throw new HttpError(400, `${p.name}: מחיר לפי הצעה – נא לבקש הצעת מחיר`);
     const q = Math.max(p.minQty || 1, Math.min(100000, Math.floor(Number(qty) || 0)));
     return { slug, name: p.name, sku: p.sku, unitLabel: p.unitLabel, price: effectivePrice(p, now), qty: q, weightKg: p.weightKg };
   });
@@ -171,7 +175,8 @@ export async function createOrder({ store, env, request, url }: Ctx) {
     const zone = (await store.listZones()).find((z) => z.cities.includes(city));
     if (!zone) throw new HttpError(400, "אין משלוח לעיר שנבחרה");
     const unloading: Unloading = f.unloading === "crane" ? "crane" : "manual";
-    const q = quoteForZone(zone, subtotal, unloading);
+    const settings = await store.getSettings();
+    const q = quoteForZone(zone, subtotal, unloading, weightKg, settings.truckCapacityKg ?? DEFAULT_SETTINGS.truckCapacityKg);
     if (q.belowMinimum) throw new HttpError(400, "ההזמנה מתחת למינימום לאזור");
     delivery = q.baseFee;
     crane = q.craneFee;
