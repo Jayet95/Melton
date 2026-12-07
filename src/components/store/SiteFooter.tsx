@@ -23,7 +23,7 @@ export function SiteFooter() {
         </div>
 
         <div>
-          <h2 className="mb-3 text-sm font-bold text-brand">יצירת קשר</h2>
+          <h2 className="mb-3 text-sm font-bold text-brand-on-dark">יצירת קשר</h2>
           <address className="space-y-1 text-sm not-italic">
             <p className="flex gap-2 py-2">
               <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -61,7 +61,7 @@ export function SiteFooter() {
         </div>
 
         <div>
-          <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-brand">
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-brand-on-dark">
             <Clock className="size-4" aria-hidden="true" /> שעות פתיחה
           </h2>
           <dl className="space-y-2 text-sm">
@@ -77,7 +77,7 @@ export function SiteFooter() {
 
         <div className="grid grid-cols-2 gap-6 lg:grid-cols-1">
           <nav aria-label="מידע">
-            <h2 className="mb-3 text-sm font-bold text-brand">מידע</h2>
+            <h2 className="mb-3 text-sm font-bold text-brand-on-dark">מידע</h2>
             <ul className="text-sm">
               <li><Link to="/about" className={linkClass}>אודות</Link></li>
               <li><Link to="/terms" className={linkClass}>תקנון</Link></li>
@@ -89,7 +89,7 @@ export function SiteFooter() {
             </ul>
           </nav>
           <nav aria-label="קטגוריות" className="lg:hidden">
-            <h2 className="mb-3 text-sm font-bold text-brand">קטגוריות</h2>
+            <h2 className="mb-3 text-sm font-bold text-brand-on-dark">קטגוריות</h2>
             <ul className="text-sm">
               {categories.slice(0, 5).map((c) => (
                 <li key={c.slug}>

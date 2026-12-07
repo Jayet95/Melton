@@ -32,7 +32,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
     coordinatorName: "יעקב אליהו",
     coordinatorPhone: "058-406-7094",
     coordinatorEmail: "meltonisrael@gmail.com",
-    lastReview: "2026-12-01",
+    lastReview: "2026-12-07",
     physical: { parking: true, stepFreeEntrance: true, toilets: false, counter: false },
     statementText:
       "אנו רואים חשיבות רבה במתן שירות שוויוני לכלל הלקוחות, ופועלים כדי שהאתר והעסק יהיו נגישים לאנשים עם מוגבלות.\n\nהאתר נבנה בהתאם לתקן הישראלי ת״י 5568 ולהנחיות WCAG 2.1 ברמה AA.",

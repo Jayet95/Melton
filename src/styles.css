@@ -72,6 +72,8 @@
   --color-sidebar-ring: var(--sidebar-ring);
   --color-primary-strong: var(--primary-strong);
   --color-brand: var(--brand);
+  /* Lighter brand orange for small text on the dark footer (4.5:1 contrast). */
+  --color-brand-on-dark: oklch(0.78 0.15 52);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
@@ -177,7 +179,9 @@
     --primary: oklch(0.42 0.15 40);
     --secondary: oklch(0.15 0 0);
   }
-  html.a11y-grayscale body {
+  /* On the root element: a filter on <body> would turn the fixed buttons (accessibility,
+     WhatsApp) into page-anchored ones and push them off screen. */
+  html.a11y-grayscale {
     filter: grayscale(1);
   }
   html.a11y-links a {
@@ -224,7 +228,8 @@
   animation: marquee-rtl var(--marquee-duration, 40s) linear infinite;
 }
 .marquee:hover .marquee-track,
-.marquee:focus-within .marquee-track {
+.marquee:focus-within .marquee-track,
+.marquee-paused .marquee-track {
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {

@@ -45,14 +45,17 @@ function Index() {
   return (
     <>
       {best.length > 0 && (
-        <section aria-labelledby="best-title" className="border-b border-border bg-muted/50 py-5">
-          <div className="mx-auto mb-3 flex max-w-7xl items-end justify-between gap-4 px-4">
-            <h2 id="best-title" className="text-xl font-extrabold text-foreground sm:text-2xl">ברזל ורשתות – הנמכרים ביותר</h2>
-            <Link to="/catalog/{-$categorySlug}" params={{ categorySlug: BEST_SELLERS.category }} className="inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-primary hover:underline">
-              לכל המוצרים
-            </Link>
-          </div>
-          <ProductMarquee products={best} label="ברזל ורשתות – הנמכרים ביותר" />
+        <section aria-labelledby="best-title" className="border-b border-border bg-card py-5">
+          <ProductMarquee
+            products={best}
+            title="ברזל ורשתות – הנמכרים ביותר"
+            titleId="best-title"
+            action={
+              <Link to="/catalog/{-$categorySlug}" params={{ categorySlug: BEST_SELLERS.category }} className="inline-flex min-h-11 items-center text-sm font-bold text-primary hover:underline">
+                לכל המוצרים
+              </Link>
+            }
+          />
         </section>
       )}
       <section className="relative isolate overflow-hidden bg-concrete-deep">

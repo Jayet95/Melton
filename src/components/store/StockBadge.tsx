@@ -4,7 +4,8 @@ import { STOCK_LABELS, type StockStatus } from "@/types/catalog";
 import { cn } from "@/lib/utils";
 
 const styles: Record<StockStatus, string> = {
-  in: "bg-success/12 text-success border-success/25",
+  // Darker green text so the small label keeps 4.5:1 contrast on the tinted background.
+  in: "bg-success/12 text-[oklch(0.4_0.1_150)] border-success/25",
   low: "bg-warning/25 text-warning-foreground border-warning/50",
   out: "bg-muted text-muted-foreground border-border",
 };
