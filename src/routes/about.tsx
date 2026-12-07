@@ -4,6 +4,7 @@ import { InfoPage, pageHead } from "@/components/store/InfoPage";
 import { Button } from "@/components/ui/button";
 import { useSettings } from "@/hooks/use-settings";
 import { fullAddress } from "@/lib/hours";
+import { COMPANY_NUMBER } from "@/lib/settings-defaults";
 
 export const Route = createFileRoute("/about")({
   head: () => pageHead("אודות", "מלטון – מסחר וחומרי בנייה בלוד: מלט, בלוקים, חול וחצץ, ברזל ורשתות, גבס ועוד, עם איסוף עצמי ומשלוחים במשאית."),
@@ -44,7 +45,7 @@ function AboutPage() {
       <section>
         <h2>פרטי העסק</h2>
         <p>
-          {s.legalName}
+          {s.legalName}, ח.פ. {COMPANY_NUMBER}
           <br />
           {fullAddress(s)}
           <br />

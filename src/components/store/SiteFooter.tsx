@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Clock, Mail, MapPin, MessageCircle, Navigation, Phone } from "lucide-react";
 
 import { useSettings } from "@/hooks/use-settings";
+import { COMPANY_NUMBER } from "@/lib/settings-defaults";
 import { fullAddress, googleMapsHref, hoursRows, telHref, wazeHref, whatsappHref } from "@/lib/hours";
 import { categoriesQuery } from "@/lib/queries";
 
@@ -102,7 +103,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-secondary-foreground/15">
-        <p className="mx-auto max-w-7xl px-4 py-4 pb-24 text-xs text-secondary-foreground/75 sm:pb-4">© {s.legalName}. כל הזכויות שמורות.</p>
+        <p className="mx-auto max-w-7xl px-4 py-4 pb-24 text-xs text-secondary-foreground/75 sm:pb-4">© {s.legalName}, ח.פ. {COMPANY_NUMBER}. כל הזכויות שמורות.</p>
       </div>
     </footer>
   );

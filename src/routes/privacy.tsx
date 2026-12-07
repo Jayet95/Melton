@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { InfoPage, pageHead } from "@/components/store/InfoPage";
 import { RichText } from "@/components/store/RichText";
 import { useSettings } from "@/hooks/use-settings";
+import { COMPANY_NUMBER } from "@/lib/settings-defaults";
 import type { StoreSettings } from "@/types/settings";
 
 export const Route = createFileRoute("/privacy")({
@@ -13,7 +14,7 @@ export const Route = createFileRoute("/privacy")({
 /** Privacy policy (חוק הגנת הפרטיות, התשמ״א-1981, including amendment 13). Reflects what the site actually does. */
 function privacyText(s: StoreSettings): string {
   return `## מי אנחנו
-- האתר מופעל על ידי ${s.legalName}, ${s.address}, ${s.city} ("מלטון"). מלטון אחראית על המידע שנאסף באתר.
+- האתר מופעל על ידי ${s.legalName}, ח.פ. ${COMPANY_NUMBER}, ${s.address}, ${s.city} ("מלטון"). מלטון אחראית על המידע שנאסף באתר.
 - לכל שאלה בנושא פרטיות: ${s.email} או ${s.phone}.
 
 ## איזה מידע אנחנו אוספים
