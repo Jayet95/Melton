@@ -5,10 +5,11 @@ import { he } from "date-fns/locale";
 import { Ban, CheckCircle2, Clock, Loader2, Lock, Phone, PhoneCall, ShieldCheck, Truck, Warehouse } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { Logo } from "@/components/store/Logo";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useSettings } from "@/hooks/use-settings";
 import { api, errorMessage } from "@/lib/api";
 import { formatILS } from "@/lib/format";
@@ -82,6 +83,8 @@ function StateCard({ icon, title, children, action }: { icon: React.ReactNode; t
 
 function PayView({ req }: { req: PublicPaymentRequest }) {
   const s = useSettings();
+  const [accepted, setAccepted] = useState(false);
+  const [termsError, setTermsError] = useState(false);
   const start = useMutation({
     mutationFn: () => api.startPayment(req.token),
     onSuccess: ({ redirectUrl }) => window.location.assign(redirectUrl),
@@ -191,7 +194,39 @@ function PayView({ req }: { req: PublicPaymentRequest }) {
           </div>
         ) : (
           <div className="space-y-3">
-            <Button size="lg" className="h-14 w-full text-lg font-bold" onClick={() => start.mutate()} disabled={start.isPending}>
+            <div>
+              <div className="flex items-start gap-3">
+                <Checkbox
+                  id="pay-terms"
+                  checked={accepted}
+                  onCheckedChange={(v) => {
+                    setAccepted(v === true);
+                    setTermsError(false);
+                  }}
+                  className="mt-0.5 size-5"
+                  aria-describedby={termsError ? "pay-terms-error" : undefined}
+                />
+                <label htmlFor="pay-terms" className="text-sm leading-relaxed">
+                  קראתי ואני מסכים/ה ל
+                  <Link to="/terms" target="_blank" className="font-semibold underline">תקנון</Link>
+                  ,{" "}
+                  <Link to="/cancellation" target="_blank" className="font-semibold underline">מדיניות הביטולים</Link>
+                  {" "}ול
+                  <Link to="/privacy" target="_blank" className="font-semibold underline">מדיניות הפרטיות</Link>
+                </label>
+              </div>
+              {termsError && (
+                <p id="pay-terms-error" className="mt-1 text-sm text-destructive" role="alert">
+                  יש לאשר את התקנון, מדיניות הביטולים ומדיניות הפרטיות
+                </p>
+              )}
+            </div>
+            <Button
+              size="lg"
+              className="h-14 w-full text-lg font-bold"
+              onClick={() => (accepted ? start.mutate() : setTermsError(true))}
+              disabled={start.isPending}
+            >
               {start.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Lock aria-hidden="true" />}
               {start.isPending ? "מעבירים לדף התשלום…" : "לתשלום מאובטח"}
             </Button>

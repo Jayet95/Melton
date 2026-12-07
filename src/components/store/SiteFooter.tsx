@@ -78,8 +78,10 @@ export function SiteFooter() {
           <nav aria-label="מידע">
             <h2 className="mb-3 text-sm font-bold text-brand">מידע</h2>
             <ul className="text-sm">
+              <li><Link to="/about" className={linkClass}>אודות</Link></li>
               <li><Link to="/terms" className={linkClass}>תקנון</Link></li>
               <li><Link to="/cancellation" className={linkClass}>מדיניות ביטולים</Link></li>
+              <li><Link to="/privacy" className={linkClass}>מדיניות פרטיות</Link></li>
               <li><Link to="/accessibility" className={linkClass}>הצהרת נגישות</Link></li>
               <li><Link to="/contact" className={linkClass}>צור קשר</Link></li>
               <li><Link to="/track" className={linkClass}>מעקב הזמנה</Link></li>

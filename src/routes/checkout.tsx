@@ -231,7 +231,7 @@ function CheckoutPage() {
 
   const pay = () => {
     if (!accepted) {
-      const errs = { terms: "יש לאשר את התקנון ומדיניות הביטולים" };
+      const errs = { terms: "יש לאשר את התקנון, מדיניות הביטולים ומדיניות הפרטיות" };
       setErrors(errs);
       focusFirst(errs);
       return;
@@ -458,8 +458,10 @@ function CheckoutPage() {
                   <label htmlFor="terms" className="text-sm leading-relaxed">
                     קראתי ואני מסכים/ה ל
                     <Link to="/terms" target="_blank" className="font-semibold underline">תקנון</Link>
-                    {" "}ול
+                    ,{" "}
                     <Link to="/cancellation" target="_blank" className="font-semibold underline">מדיניות הביטולים</Link>
+                    {" "}ול
+                    <Link to="/privacy" target="_blank" className="font-semibold underline">מדיניות הפרטיות</Link>
                   </label>
                 </div>
                 {errors["terms"] && <p id="terms-error" className="mt-1 text-sm text-destructive" role="alert">{errors["terms"]}</p>}
