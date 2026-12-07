@@ -47,9 +47,10 @@ npx wrangler d1 execute melton-shop --remote --command "INSERT INTO users (id,em
 
 ## אדמין והתחברות
 `/admin` ו-`/api/admin/*` מוגנים ע"י **Cloudflare Access**. עד שמגדירים אותו, האדמין בענן מחזיר "נדרשת התחברות".
-1. Cloudflare → Zero Trust → Access → Applications → Self-hosted, דומיין `shop.melton-g.com`, נתיבים `/admin*` ו-`/api/admin/*`, מדיניות: המיילים של המנהלים (One-time PIN במייל).
-2. להעתיק את ה-team domain (`xxx.cloudflareaccess.com`) ואת ה-AUD של האפליקציה:
-   `npx wrangler secret put ACCESS_TEAM_DOMAIN` · `npx wrangler secret put ACCESS_AUD`
+1. Cloudflare → Zero Trust → Access → Applications → Self-hosted. יעדים: `shop.melton-g.com/admin`, `shop.melton-g.com/api/admin`, `shop-preview.melton-g.com/admin`, `shop-preview.melton-g.com/api/admin`. מדיניות Allow: המיילים של המנהלים (One-time PIN במייל).
+2. להעתיק את ה-team domain (`xxx.cloudflareaccess.com`) ואת ה-AUD של האפליקציה, ולשים אותם בשני ה-Workers:
+   `npx wrangler secret put ACCESS_TEAM_DOMAIN --name melton-shop` · `npx wrangler secret put ACCESS_AUD --name melton-shop` (ושוב עם `--name melton-shop-preview`)
+   התצוגה המקדימה ב-`*.workers.dev` לא מוגנת ע"י Access, ולכן האדמין שם תמיד נעול — נכנסים דרך `shop-preview.melton-g.com/admin`.
 3. מקומית (`wrangler dev`) אפשר בלי Access: `--var DEV_ADMIN_EMAIL:<מייל של מנהל>` — עובד רק מ-localhost.
 
 ## מה עוד לא מחובר

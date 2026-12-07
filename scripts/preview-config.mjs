@@ -1,5 +1,5 @@
 // Turns the nitro-generated Worker config into a *preview* config:
-// separate Worker name, no custom domain (shop.melton-g.com stays untouched), workers.dev URL,
+// separate Worker name, shop-preview.melton-g.com (shop.melton-g.com stays untouched) + workers.dev,
 // and a noindex header so search engines skip the preview.
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -8,7 +8,8 @@ const out = ".output/server/wrangler.preview.json";
 
 const config = JSON.parse(readFileSync(src, "utf8"));
 config.name = "melton-shop-preview";
-delete config.routes;
+// Own subdomain (not shop.melton-g.com) so one Cloudflare Access app can protect /admin on both.
+config.routes = [{ pattern: "shop-preview.melton-g.com", custom_domain: true }];
 config.workers_dev = true;
 config.vars = { ...(config.vars ?? {}), MELTON_NOINDEX: "1" };
 // Separate database so test orders never touch production data.
@@ -18,4 +19,4 @@ config.d1_databases = [
 writeFileSync(out, JSON.stringify(config, null, 2));
 
 appendFileSync(".output/public/_headers", "\n/*\n  X-Robots-Tag: noindex, nofollow\n");
-console.log(`wrote ${out} (worker "${config.name}", workers.dev only)`);
+console.log(`wrote ${out} (worker "${config.name}", shop-preview.melton-g.com + workers.dev)`);
