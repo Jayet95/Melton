@@ -58,6 +58,13 @@ export default {
     if (isApiRequest(request)) {
       return handleApi(request, bindings);
     }
+    // Search-engine files live at the site root but are built by the API.
+    const { pathname } = new URL(request.url);
+    if (pathname === "/sitemap.xml" || pathname === "/google-feed.xml") {
+      const apiUrl = new URL(request.url);
+      apiUrl.pathname = `/api${pathname}`;
+      return handleApi(new Request(apiUrl, request), bindings);
+    }
     try {
       const handler = await getServerEntry();
       const response = await normalizeCatastrophicSsrResponse(await runWithRequest(request, bindings, () => handler.fetch(request, env, ctx)));

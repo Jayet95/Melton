@@ -12,6 +12,8 @@ import type { Env } from "../lib/d1";
 import { HttpError, json, newId, newToken, nowIso, readJson } from "../lib/http";
 import type { Store } from "../lib/store";
 import { notify } from "../lib/notify";
+import { merchantFeedXml, sitemapXml } from "@/lib/seo";
+
 import { currentCustomer } from "../lib/customer-auth";
 import { beginPayment, getPayment, orderLines, paymentMatches, sumitConfigured, type SumitPayment } from "../lib/sumit";
 
@@ -25,7 +27,7 @@ export interface Ctx {
 
 // ---------- Catalog ----------
 
-async function catalog(store: Store): Promise<{ ctx: CatalogContext; products: Product[] }> {
+export async function catalog(store: Store): Promise<{ ctx: CatalogContext; products: Product[] }> {
   const [categories, products, ranks] = await Promise.all([store.listCategories(), store.listActiveProducts(), store.productRanks()]);
   const ctx: CatalogContext = { categories, products, ranks };
   const now = new Date();
@@ -96,6 +98,25 @@ export async function getFeaturedProducts({ store }: Ctx) {
   const [{ products }, ids, all] = await Promise.all([catalog(store), store.getFeaturedProductIds(), store.listActiveProducts()]);
   const bySlug = new Map(products.map((p) => [p.slug, p]));
   return json(ids.map((id) => all.find((p) => p.id === id)?.seo.slug).map((slug) => (slug ? bySlug.get(slug) : undefined)).filter((p): p is Product => !!p));
+}
+
+// ---------- Search engines ----------
+
+const xmlResponse = (body: string) =>
+  new Response(body, { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
+
+/** GET /sitemap.xml */
+export async function sitemap({ store, url }: Ctx) {
+  const [{ ctx, products }, descriptions] = await Promise.all([catalog(store), store.categoryDescriptions()]);
+  const cats = toPublicCategories(ctx, descriptions, products);
+  return xmlResponse(sitemapXml(products, cats.map((c) => c.slug), url.origin));
+}
+
+/** GET /google-feed.xml — product feed for Google Merchant Center. */
+export async function googleFeed({ store, url }: Ctx) {
+  const { ctx, products } = await catalog(store);
+  const names = new Map(ctx.categories.filter((c) => c.parentId === null).map((c) => [c.slug, c.name]));
+  return xmlResponse(merchantFeedXml(products, names, url.origin));
 }
 
 export async function getRelatedProducts({ store, params }: Ctx) {

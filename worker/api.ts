@@ -27,6 +27,8 @@ route("GET", "/categories", pub.getCategories);
 route("GET", "/products", pub.getProducts);
 route("GET", "/products/sale", pub.getSaleProducts);
 route("GET", "/products/featured", pub.getFeaturedProducts);
+route("GET", "/sitemap.xml", pub.sitemap);
+route("GET", "/google-feed.xml", pub.googleFeed);
 route("GET", "/products/:slug/related", pub.getRelatedProducts);
 route("GET", "/products/:slug", pub.getProduct);
 route("GET", "/delivery/cities", pub.getCities);

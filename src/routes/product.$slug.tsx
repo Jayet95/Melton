@@ -13,6 +13,7 @@ import { categoriesQuery, productQuery, relatedQuery } from "@/lib/queries";
 import { SALE_UNIT_LABELS } from "@/types/catalog";
 import { useCart } from "@/lib/cart";
 import { formatILS } from "@/lib/format";
+import { productJsonLd } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/product/$slug")({
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/product/$slug")({
     const product = await context.queryClient.ensureQueryData(productQuery(params.slug));
     if (!product) throw notFound();
     void context.queryClient.prefetchQuery(relatedQuery(params.slug));
-    return { name: product.name, brand: product.brand, description: product.description };
+    return { name: product.name, brand: product.brand, description: product.description, jsonLd: productJsonLd(product) };
   },
   head: ({ loaderData }) => {
     if (!loaderData) {
@@ -36,6 +37,8 @@ export const Route = createFileRoute("/product/$slug")({
         { property: "og:type", content: "product" },
         { name: "twitter:card", content: "summary_large_image" },
       ],
+      // schema.org Product, so Google shows the price and availability.
+      scripts: [{ type: "application/ld+json", children: JSON.stringify(loaderData.jsonLd) }],
     };
   },
   notFoundComponent: ProductNotFound,
