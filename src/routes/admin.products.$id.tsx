@@ -96,7 +96,7 @@ function toForm(p: AdminProduct): FormState {
 
 const EMPTY: FormState = {
   name: "", sku: "", brand: "", categoryId: "", subcategoryId: "", price: "", priceOnRequest: false, salePrice: "", contractorPrice: "",
-  unit: "unit", unitLabel: "יחידה", minQty: "1", step: "1", stockQty: "0", lowStockThreshold: "10", allowBackorder: false,
+  unit: "unit", unitLabel: "יחידה", minQty: "1", step: "1", stockQty: "0", lowStockThreshold: "0", allowBackorder: true,
   weightKg: "0", requiresCrane: false, pickup: true, description: "", images: "", seoSlug: "", status: "active",
 };
 

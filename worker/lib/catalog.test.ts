@@ -22,7 +22,7 @@ describe("server catalog rules", () => {
 
   it("derives stock status from quantity, threshold and backorder", () => {
     expect(stockStatus({ ...base, stockQty: 0, allowBackorder: false })).toBe("out");
-    expect(stockStatus({ ...base, stockQty: 0, allowBackorder: true })).toBe("low");
+    expect(stockStatus({ ...base, stockQty: 0, allowBackorder: true })).toBe("in");
     expect(stockStatus({ ...base, stockQty: 5, lowStockThreshold: 10 })).toBe("low");
     expect(stockStatus({ ...base, stockQty: 50, lowStockThreshold: 10 })).toBe("in");
   });
@@ -44,12 +44,19 @@ describe("server catalog rules", () => {
     expect(pub.related).not.toContain(base.relatedIds[0]);
   });
 
-  it("lists only visible top-level categories with their subcategories", () => {
+  it("lists only visible top-level categories that have products, with their non-empty subcategories", () => {
     const cats = seed.categories.map((c) => (c.id === "paints" ? { ...c, visible: false } : c));
-    const out = toPublicCategories({ ...ctx, categories: cats }, new Map([["cement-concrete", "תיאור"]]), []);
+    const now = new Date("2026-12-05T10:00:00Z");
+    const pub = seed.products.filter((p) => p.status === "active").map((p) => toPublicProduct(p, { ...ctx, categories: cats }, now));
+    const out = toPublicCategories({ ...ctx, categories: cats }, new Map([["cement-concrete", "תיאור"]]), pub);
     expect(out.find((c) => c.slug === "paints")).toBeUndefined();
     const cement = out.find((c) => c.slug === "cement-concrete");
     expect(cement?.description).toBe("תיאור");
-    expect(cement?.subcategories).toEqual(["מלט", "בטון מוכן", "תוספים"]);
+    expect(cement?.subcategories.length).toBeGreaterThan(0);
+    for (const c of out) {
+      expect(c.productCount).toBeGreaterThan(0);
+      for (const sub of c.subcategories) expect(pub.some((p) => p.category === c.slug && p.subcategory === sub)).toBe(true);
+    }
+    expect(toPublicCategories(ctx, new Map(), [])).toEqual([]);
   });
 });

@@ -161,13 +161,14 @@ export async function deleteProducts({ request, env, store }: Ctx) {
   const blocked = await blockedIds(store, wanted);
   const deletable = wanted.filter((id) => !blocked.includes(id));
   const products = await store.listProducts();
-  const sale = await store.getSaleProductIds();
+  const [sale, featured] = await Promise.all([store.getSaleProductIds(), store.getFeaturedProductIds()]);
   const stmts: D1PreparedStatement[] = [];
   for (const p of products.filter((x) => deletable.includes(x.id))) {
     stmts.push(store.deleteProduct(p.id));
     stmts.push(store.audit(actor.name, { entity: "product", entityId: p.id, action: "delete", summary: `נמחק המוצר "${p.name}"`, changes: [] }));
   }
   stmts.push(store.putKv("saleProductIds", sale.filter((s) => !deletable.includes(s))));
+  stmts.push(store.putKv("featuredProductIds", featured.filter((s) => !deletable.includes(s))));
   await store.commit(...stmts);
   return json({ deleted: deletable, blocked });
 }
@@ -283,6 +284,20 @@ export async function saveBanners({ request, env, store }: Ctx) {
   const body = await readJson<{ banners: Banner[] }>(request);
   await store.replaceBanners(Array.isArray(body.banners) ? body.banners.slice(0, 50) : []);
   await store.commit(store.audit(actor.name, { entity: "promotion", entityId: "banners", action: "update", summary: "עודכנו באנרי דף הבית", changes: [] }));
+  return noContent();
+}
+
+/** GET /api/admin/featured — ids of the home page "featured products". */
+export async function getFeaturedIds({ request, env, store }: Ctx) {
+  await requirePermission(request, env, store, "products.view");
+  return json(await store.getFeaturedProductIds());
+}
+
+/** PUT /api/admin/featured { ids } */
+export async function saveFeaturedIds({ request, env, store }: Ctx) {
+  const actor = await requirePermission(request, env, store, "products.edit");
+  const list = ids((await readJson<{ ids: string[] }>(request)).ids).slice(0, 24);
+  await store.commit(store.putKv("featuredProductIds", list), store.audit(actor.name, { entity: "promotion", entityId: "featured", action: "update", summary: `מוצרים נבחרים בדף הבית: ${list.length} מוצרים`, changes: [] }));
   return noContent();
 }
 

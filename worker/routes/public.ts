@@ -91,6 +91,13 @@ export async function getSaleProducts({ store }: Ctx) {
   return json(products.filter((p) => (slugs.has(p.slug) || p.oldPrice !== undefined) && p.stock !== "out"));
 }
 
+/** GET /api/products/featured — the home page "featured products", in the order chosen. */
+export async function getFeaturedProducts({ store }: Ctx) {
+  const [{ products }, ids, all] = await Promise.all([catalog(store), store.getFeaturedProductIds(), store.listActiveProducts()]);
+  const bySlug = new Map(products.map((p) => [p.slug, p]));
+  return json(ids.map((id) => all.find((p) => p.id === id)?.seo.slug).map((slug) => (slug ? bySlug.get(slug) : undefined)).filter((p): p is Product => !!p));
+}
+
 export async function getRelatedProducts({ store, params }: Ctx) {
   const { products } = await catalog(store);
   const p = products.find((x) => x.slug === params["slug"]);

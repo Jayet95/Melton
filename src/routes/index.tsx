@@ -2,16 +2,20 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BadgePercent, ClipboardList, ShieldCheck, Truck, Warehouse } from "lucide-react";
 
-import { CategoryCard } from "@/components/store/CategoryCard";
+import { ProductCard } from "@/components/store/ProductCard";
+import { ProductMarquee } from "@/components/store/ProductMarquee";
 import { ProductRail } from "@/components/store/ProductRail";
 import { Button } from "@/components/ui/button";
 import heroImage from "@/assets/products/hero.webp.asset.json";
-import { categoriesQuery, saleProductsQuery } from "@/lib/queries";
+import { featuredProductsQuery, productsQuery, saleProductsQuery } from "@/lib/queries";
+
+/** Best sellers shown in the moving strip at the top of the home page. */
+const BEST_SELLERS = { category: "steel-mesh" } as const;
 
 // The home route ships no og:image, so serve-time hosting can inject the
 // project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  loader: ({ context }) => Promise.allSettled([context.queryClient.ensureQueryData(categoriesQuery()), context.queryClient.ensureQueryData(saleProductsQuery())]),
+  loader: ({ context }) => Promise.allSettled([context.queryClient.ensureQueryData(featuredProductsQuery()), context.queryClient.ensureQueryData(saleProductsQuery()), context.queryClient.ensureQueryData(productsQuery(BEST_SELLERS))]),
   head: () => ({
     meta: [
       { title: "מלטון מסחר וחומרי בנייה – כל חומרי הבנייה עד אליך לאתר" },
@@ -33,11 +37,24 @@ const trustItems = [
 ];
 
 function Index() {
-  const { data: categories = [] } = useQuery(categoriesQuery());
+  const { data: featured = [] } = useQuery(featuredProductsQuery());
   const { data: sale = [] } = useQuery(saleProductsQuery());
+  const { data: bestSellers } = useQuery(productsQuery(BEST_SELLERS));
+  const best = bestSellers?.items ?? [];
 
   return (
     <>
+      {best.length > 0 && (
+        <section aria-labelledby="best-title" className="border-b border-border bg-muted/50 py-5">
+          <div className="mx-auto mb-3 flex max-w-7xl items-end justify-between gap-4 px-4">
+            <h2 id="best-title" className="text-xl font-extrabold text-foreground sm:text-2xl">ברזל ורשתות – הנמכרים ביותר</h2>
+            <Link to="/catalog/{-$categorySlug}" params={{ categorySlug: BEST_SELLERS.category }} className="inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-primary hover:underline">
+              לכל המוצרים
+            </Link>
+          </div>
+          <ProductMarquee products={best} label="ברזל ורשתות – הנמכרים ביותר" />
+        </section>
+      )}
       <section className="relative isolate overflow-hidden bg-concrete-deep">
         {/* Decorative: the headline carries the message. */}
         <img src={heroImage.url} alt="" fetchPriority="high" width={1600} height={900} className="absolute inset-0 -z-10 size-full object-cover object-[30%_center]" />
@@ -82,32 +99,36 @@ function Index() {
         </ul>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 pt-14" aria-labelledby="categories-title">
-        <div className="mb-6 flex items-end justify-between gap-4">
-          <div>
-            <h2 id="categories-title" className="text-2xl font-extrabold text-foreground sm:text-3xl">קטגוריות</h2>
-            <p className="mt-1 text-muted-foreground">כל מה שצריך לאתר, ממקום אחד</p>
+      {featured.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 pt-14" aria-labelledby="featured-title">
+          <div className="mb-6 flex items-end justify-between gap-4">
+            <div>
+              <h2 id="featured-title" className="text-2xl font-extrabold text-foreground sm:text-3xl">מוצרים נבחרים</h2>
+              <p className="mt-1 text-muted-foreground">המוצרים שהלקוחות שלנו מזמינים הכי הרבה</p>
+            </div>
+            <Link to="/catalog/{-$categorySlug}" params={{}} className="inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-primary hover:underline">
+              לכל המוצרים
+            </Link>
           </div>
-          <Link to="/catalog/{-$categorySlug}" params={{}} className="inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-primary hover:underline">
-            לכל המוצרים
-          </Link>
-        </div>
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-6">
-          {categories.map((c) => (
-            <li key={c.slug}>
-              <CategoryCard category={c} />
-            </li>
-          ))}
-        </ul>
-      </section>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+            {featured.map((p) => (
+              <li key={p.slug}>
+                <ProductCard product={p} className="h-full" />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
-      <section className="mx-auto max-w-7xl px-4 pt-14" aria-labelledby="deals-title">
-        <div className="mb-2">
-          <h2 id="deals-title" className="text-2xl font-extrabold text-foreground sm:text-3xl">מבצעים החודש</h2>
-          <p className="mt-1 text-muted-foreground">מחירים מיוחדים עד גמר המלאי</p>
-        </div>
-        <ProductRail products={sale} label="מבצעים החודש" />
-      </section>
+      {sale.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 pt-14" aria-labelledby="deals-title">
+          <div className="mb-2">
+            <h2 id="deals-title" className="text-2xl font-extrabold text-foreground sm:text-3xl">מבצעים החודש</h2>
+            <p className="mt-1 text-muted-foreground">מחירים מיוחדים עד גמר המלאי</p>
+          </div>
+          <ProductRail products={sale} label="מבצעים החודש" />
+        </section>
+      )}
 
       <section className="mx-auto max-w-7xl px-4 pt-14" aria-labelledby="quote-cta-title">
         <div className="flex flex-col items-start gap-6 rounded-lg bg-secondary p-6 text-secondary-foreground sm:flex-row sm:items-center sm:justify-between sm:p-10">

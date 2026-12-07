@@ -19,8 +19,12 @@ export function effectivePrice(p: AdminProduct, now = new Date()): number {
   return saleActive(p, now) ? (p.salePrice as number) : p.price;
 }
 
+/**
+ * Stock shown to customers. With "allow backorder" on and no quantity entered, the store
+ * doesn't track stock for the product, so it's simply available (no "low stock" label).
+ */
 export function stockStatus(p: AdminProduct): StockStatus {
-  if (p.stockQty <= 0) return p.allowBackorder ? "low" : "out";
+  if (p.stockQty <= 0) return p.allowBackorder ? "in" : "out";
   return p.stockQty <= p.lowStockThreshold ? "low" : "in";
 }
 
@@ -78,16 +82,24 @@ export function toPublicProduct(p: AdminProduct, ctx: CatalogContext, now = new 
 }
 
 export function toPublicCategories(ctx: CatalogContext, descriptions: Map<string, string>, publicProducts: Product[]): Category[] {
+  // Customers only see categories (and subcategories) that have products to show.
   const visible = ctx.categories.filter((c) => c.visible);
   return visible
     .filter((c) => c.parentId === null)
     .sort((a, b) => a.order - b.order)
-    .map((c) => ({
-      slug: c.slug,
-      name: c.name,
-      description: descriptions.get(c.id) ?? "",
-      image: c.image ?? "/placeholder-product.svg",
-      subcategories: visible.filter((s) => s.parentId === c.id).sort((a, b) => a.order - b.order).map((s) => s.name),
-      productCount: publicProducts.filter((p) => p.category === c.slug).length,
-    }));
+    .map((c) => {
+      const inCategory = publicProducts.filter((p) => p.category === c.slug);
+      return {
+        slug: c.slug,
+        name: c.name,
+        description: descriptions.get(c.id) ?? "",
+        image: c.image ?? "/placeholder-product.svg",
+        subcategories: visible
+          .filter((s) => s.parentId === c.id && inCategory.some((p) => p.subcategory === s.name))
+          .sort((a, b) => a.order - b.order)
+          .map((s) => s.name),
+        productCount: inCategory.length,
+      };
+    })
+    .filter((c) => c.productCount > 0);
 }

@@ -76,6 +76,9 @@ export type QuoteRequestInput = { name: string; phone: string; email: string; co
 export type MessageInput = { kind: "contact" | "accessibility"; name: string; phone: string; email: string; message: string; turnstileToken?: string };
 export type ManualPaymentDetails = { method: ManualPaymentMethod; reference: string; last4: string; approval: string };
 
+/** Mock mode: featured product ids kept in memory. */
+const mockFeatured: string[] = [];
+
 export const api = {
   // ---------- Public store ----------
   getSettings: (): Promise<StoreSettings> => (IS_MOCK ? pub((m) => m.getSettings()) : http("/settings")),
@@ -86,6 +89,8 @@ export const api = {
       : http("/products", { query: { ...q, brands: q.brands, units: q.units } as Record<string, string | number | boolean | string[] | undefined> }),
   getProduct: (slug: string): Promise<Product | null> => (IS_MOCK ? pub((m) => m.getProduct(slug)) : http(`/products/${encodeURIComponent(slug)}`)),
   getSaleProducts: (): Promise<Product[]> => (IS_MOCK ? pub((m) => m.getSaleProducts()) : http("/products/sale")),
+  // Mock mode reuses the sale list as sample featured products.
+  getFeaturedProducts: (): Promise<Product[]> => (IS_MOCK ? pub((m) => m.getSaleProducts()) : http("/products/featured")),
   getRelatedProducts: (slug: string): Promise<Product[]> => (IS_MOCK ? pub((m) => m.getRelatedProducts(slug)) : http(`/products/${encodeURIComponent(slug)}/related`)),
   getCities: (): Promise<CityGroup[]> => (IS_MOCK ? pub((m) => m.getCities()) : http("/delivery/cities")),
   getDeliveryQuote: (input: { city: string; subtotal: number; unloading: Unloading; weightKg?: number }): Promise<DeliveryQuote | null> =>
@@ -139,6 +144,8 @@ export const api = {
     reorderCategories: (parentId: string | null, orderedIds: string[]): Promise<void> => (IS_MOCK ? adm((m) => m.reorderCategories(parentId, orderedIds)) : http("/admin/categories/reorder", { method: "POST", body: { parentId, orderedIds } })),
     moveCategoryProducts: (fromId: string, toId: string): Promise<void> => (IS_MOCK ? adm((m) => m.moveCategoryProducts(fromId, toId)) : http(`/admin/categories/${encodeURIComponent(fromId)}/move-products`, { method: "POST", body: { toId } })),
 
+    getFeaturedIds: (): Promise<string[]> => (IS_MOCK ? Promise.resolve([...mockFeatured]) : http("/admin/featured")),
+    saveFeaturedIds: (ids: string[]): Promise<void> => (IS_MOCK ? Promise.resolve(void mockFeatured.splice(0, mockFeatured.length, ...ids)) : http("/admin/featured", { method: "PUT", body: { ids } })),
     getPromotions: (): Promise<{ banners: Banner[]; saleProductIds: string[] }> => (IS_MOCK ? adm((m) => m.getPromotions()) : http("/admin/promotions")),
     saveBanners: (banners: Banner[]): Promise<void> => (IS_MOCK ? adm((m) => m.saveBanners(banners)) : http("/admin/promotions/banners", { method: "PUT", body: { banners } })),
     saveSaleProducts: (ids: string[]): Promise<void> => (IS_MOCK ? adm((m) => m.saveSaleProducts(ids)) : http("/admin/promotions/sale", { method: "PUT", body: { ids } })),

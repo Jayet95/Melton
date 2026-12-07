@@ -182,6 +182,8 @@ export class Store {
     this.db.prepare("INSERT INTO kv (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = ?2").bind(key, JSON.stringify(value));
   getSettings = () => this.getKv<StoreSettings>("settings", structuredClone(DEFAULT_SETTINGS));
   getSaleProductIds = () => this.getKv<string[]>("saleProductIds", []);
+  /** Products chosen for "מוצרים נבחרים" on the home page, in display order. */
+  getFeaturedProductIds = () => this.getKv<string[]>("featuredProductIds", []);
 
   // ---------- Messages ----------
   listMessagesSince = (since: string) =>

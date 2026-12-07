@@ -209,3 +209,35 @@
     display: none;
   }
 }
+
+/* Home page "best sellers" strip: a continuous right-to-left loop (the list is rendered twice).
+   Pauses on hover/focus; with reduced motion it stops and the row scrolls by hand. */
+@keyframes marquee-rtl {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(50%);
+  }
+}
+.marquee-track {
+  animation: marquee-rtl var(--marquee-duration, 40s) linear infinite;
+}
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    overflow-x: auto;
+  }
+  .marquee-track {
+    animation: none;
+  }
+}
+html.a11y-no-motion .marquee {
+  overflow-x: auto;
+}
+html.a11y-no-motion .marquee-track {
+  animation: none;
+}

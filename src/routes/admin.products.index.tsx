@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Eye, EyeOff, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Eye, EyeOff, Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -33,6 +33,15 @@ function AdminProducts() {
   const qc = useQueryClient();
   const { data: products = [], isPending } = useQuery({ queryKey: ["admin", "products"], queryFn: api.admin.listProducts });
   const { data: categories = [] } = useQuery({ queryKey: ["admin", "categories"], queryFn: api.admin.listCategories });
+  const { data: featuredIds = [] } = useQuery({ queryKey: ["admin", "featured"], queryFn: api.admin.getFeaturedIds });
+  const toggleFeatured = useMutation({
+    mutationFn: (id: string) => api.admin.saveFeaturedIds(featuredIds.includes(id) ? featuredIds.filter((x) => x !== id) : [...featuredIds, id]),
+    onSuccess: async (_, id) => {
+      await qc.invalidateQueries({ queryKey: ["admin", "featured"] });
+      toast.success(featuredIds.includes(id) ? "הוסר ממוצרים נבחרים" : "נוסף למוצרים נבחרים בדף הבית");
+    },
+    onError: (e) => toast.error("השמירה נכשלה", { description: errorMessage(e) }),
+  });
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("");
   const [status, setStatus] = useState<ProductStatus | "">("");
@@ -85,7 +94,7 @@ function AdminProducts() {
     <>
       <AdminPageHeader
         title="מוצרים"
-        description={`${products.length} מוצרים בקטלוג`}
+        description={`${products.length} מוצרים בקטלוג · ${featuredIds.length} נבחרים לדף הבית (לחיצה על הכוכב)`}
         actions={
           canCreate && (
             <Button asChild>
@@ -188,6 +197,20 @@ function AdminProducts() {
                         <Button asChild variant="ghost" size="icon" className="size-11">
                           <Link to="/admin/products/$id" params={{ id: p.id }} aria-label={`עריכת ${p.name}`}><Pencil aria-hidden="true" /></Link>
                         </Button>
+                        {canEdit && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-11"
+                            disabled={toggleFeatured.isPending}
+                            aria-pressed={featuredIds.includes(p.id)}
+                            aria-label={`${p.name}: מוצר נבחר בדף הבית`}
+                            title={featuredIds.includes(p.id) ? "הסרה ממוצרים נבחרים בדף הבית" : "הוספה למוצרים נבחרים בדף הבית"}
+                            onClick={() => toggleFeatured.mutate(p.id)}
+                          >
+                            <Star aria-hidden="true" className={featuredIds.includes(p.id) ? "fill-brand text-brand" : undefined} />
+                          </Button>
+                        )}
                         {canEdit && (
                           <Button
                             variant="ghost"
