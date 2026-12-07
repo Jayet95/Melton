@@ -29,7 +29,9 @@ export const Route = createFileRoute("/product/$slug")({
     if (!loaderData) {
       return { meta: [{ title: t("מוצר לא נמצא | מלטון") }, { name: "robots", content: "noindex" }] };
     }
-    const title = t("{name} – {brand} | מלטון חומרי בנייה", { name: loaderData.name, brand: loaderData.brand });
+    const title = loaderData.brand
+      ? t("{name} – {brand} | מלטון חומרי בנייה", { name: loaderData.name, brand: loaderData.brand })
+      : t("{name} | מלטון חומרי בנייה", { name: loaderData.name });
     return {
       meta: [
         { title },
