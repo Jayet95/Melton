@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CheckCircle2, Copy, Loader2, MessageSquareText } from "lucide-react";
+import { useEffect } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import { PENDING_ORDER_KEY, useCart } from "@/lib/cart";
 import { formatILS } from "@/lib/format";
 import { absoluteUrl, copyText } from "@/lib/share";
 
@@ -26,6 +28,16 @@ export const Route = createFileRoute("/order/success/$orderNumber")({
 function OrderSuccessPage() {
   const { orderNumber } = Route.useParams();
   const { isPending: loading, data: order } = useQuery({ queryKey: ["order-confirmation", orderNumber], queryFn: () => api.getOrderConfirmation(orderNumber) });
+  const { clear } = useCart();
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(PENDING_ORDER_KEY) !== orderNumber) return;
+      sessionStorage.removeItem(PENDING_ORDER_KEY);
+    } catch {
+      return;
+    }
+    clear();
+  }, [orderNumber, clear]);
 
   if (loading) {
     return (

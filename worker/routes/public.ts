@@ -13,6 +13,7 @@ import { HttpError, json, newId, newToken, nowIso, readJson } from "../lib/http"
 import type { Store } from "../lib/store";
 import { notify } from "../lib/notify";
 import { currentCustomer } from "../lib/customer-auth";
+import { beginPayment, getPayment, orderLines, paymentMatches, sumitConfigured, type SumitPayment } from "../lib/sumit";
 
 export interface Ctx {
   request: Request;
@@ -205,15 +206,101 @@ export async function createOrder({ store, env, request, url }: Ctx) {
 }
 
 /**
- * Starts the hosted payment for a web order. No payment gateway is connected yet, so the
- * order stays "pending_payment" and the store completes payment by phone / payment request.
+ * Starts the hosted payment for a web order. With SUMIT configured the customer is sent to
+ * SUMIT's payment page; otherwise the order stays "pending_payment" and the store completes
+ * payment by phone / payment request.
  */
-export async function startCheckoutPayment({ store, params }: Ctx) {
+export async function startCheckoutPayment({ store, env, params, url }: Ctx) {
   const order = await store.getOrder(params["number"] ?? "");
   if (!order) throw new HttpError(404, "ההזמנה לא נמצאה");
-  const result: StartPaymentResult = { redirectUrl: null, paid: order.status !== "pending_payment" };
+  if (order.status !== "pending_payment" || !sumitConfigured(env)) {
+    const result: StartPaymentResult = { redirectUrl: null, paid: order.status !== "pending_payment" };
+    return json(result);
+  }
+  const n = encodeURIComponent(order.number);
+  const redirectUrl = await startSumit(env, {
+    order,
+    lines: orderLines(order),
+    externalId: order.number,
+    description: `הזמנה ${order.number} – מלטון`,
+    successUrl: `${url.origin}/api/payments/sumit/return?order=${n}`,
+    cancelUrl: `${url.origin}/checkout?payment=cancelled`,
+  });
+  const result: StartPaymentResult = { redirectUrl, paid: false };
   return json(result);
 }
+
+async function startSumit(env: Env, input: Parameters<typeof beginPayment>[1]): Promise<string> {
+  try {
+    return await beginPayment(env, input);
+  } catch (e) {
+    console.error("[sumit] begin failed", e);
+    throw new HttpError(502, "לא הצלחנו לפתוח את דף התשלום. אפשר לנסות שוב או להתקשר אלינו.");
+  }
+}
+
+/** The order after a verified SUMIT payment. */
+function sumitPaidOrder(o: Order, p: SumitPayment): Order {
+  const at = nowIso();
+  return {
+    ...o,
+    status: o.status === "pending_payment" ? "paid" : o.status,
+    payment: { provider: "SUMIT", reference: String(p.ID), paidAt: at, method: "gateway", last4: p.PaymentMethod?.CreditCard_LastDigits ?? "", approval: p.AuthNumber ?? "" },
+    history: o.status === "pending_payment" ? [...o.history, { status: "paid", at, by: "SUMIT" }] : o.history,
+  };
+}
+
+function redirectTo(location: string): Response {
+  return new Response(null, { status: 302, headers: { location, "cache-control": "no-store" } });
+}
+
+/**
+ * GET /api/payments/sumit/return?order=ML-1001[&pr=<token>]&OG-PaymentID=…
+ * SUMIT sends the browser here after a successful payment. The payment is re-read from SUMIT
+ * and must be valid, carry our reference and cover the amount before anything is marked paid.
+ */
+export async function sumitReturn({ store, env, url }: Ctx) {
+  const sp = url.searchParams;
+  const order = await store.getOrder(sp.get("order") ?? "");
+  const prToken = sp.get("pr");
+  const request = prToken ? await store.getPaymentRequestByToken(prToken) : null;
+  if (!order || (prToken && (!request || request.orderNumber !== order.number))) return redirectTo("/track");
+
+  const done = request ? `/pay/${encodeURIComponent(request.token)}/return` : `/order/success/${encodeURIComponent(order.number)}`;
+  const failed = request ? `/pay/${encodeURIComponent(request.token)}?payment=failed` : `/checkout?payment=failed`;
+  const alreadyPaid = request ? request.status === "paid" : order.status !== "pending_payment" && order.status !== "cancelled";
+  if (alreadyPaid) return redirectTo(done);
+
+  const paymentId = Number(sp.get("OG-PaymentID"));
+  if (!Number.isInteger(paymentId) || paymentId <= 0 || !sumitConfigured(env)) return redirectTo(failed);
+  let p: SumitPayment;
+  try {
+    p = await getPayment(env, paymentId);
+  } catch (e) {
+    console.error("[sumit] verify failed", e);
+    return redirectTo(failed);
+  }
+  const externalId = request ? requestExternalId(order.number, request.token) : order.number;
+  const amount = request ? request.amount : order.totals.total;
+  if (!paymentMatches(p, externalId, amount)) {
+    console.error("[sumit] payment mismatch", JSON.stringify({ order: order.number, paymentId, valid: p.ValidPayment, ext: p.ExternalIdentifier, amount: p.Amount }));
+    return redirectTo(failed);
+  }
+
+  const paid = sumitPaidOrder(order, p);
+  const at = nowIso();
+  await store.commit(
+    store.putOrder(paid),
+    ...(request
+      ? [store.putPaymentRequest({ ...request, status: "paid", paidAt: at, paidDetails: { method: "gateway", reference: String(p.ID), last4: paid.payment.last4 ?? "", approval: paid.payment.approval ?? "" } })]
+      : []),
+  );
+  if (order.status === "pending_payment") await notify(env, { kind: "order_status", order: paid, origin: url.origin });
+  return redirectTo(done);
+}
+
+/** Each payment request gets its own SUMIT reference so one payment can't settle another request. */
+const requestExternalId = (orderNumber: string, token: string) => `${orderNumber}/${token.slice(0, 10)}`;
 
 export async function getOrderConfirmation({ store, params }: Ctx) {
   const o = await store.getOrder(params["number"] ?? "");
@@ -299,13 +386,22 @@ export async function getPaymentRequest({ store, params }: Ctx) {
   return json(out);
 }
 
-export async function startPayment({ store, params }: Ctx) {
+export async function startPayment({ store, env, params, url }: Ctx) {
   await store.expirePaymentRequests();
   const r = await store.getPaymentRequestByToken(params["token"] ?? "");
   if (!r || (r.status !== "sent" && r.status !== "opened")) throw new HttpError(409, "דרישת התשלום אינה פעילה");
   if (r.mode === "external_link" && /^https:\/\//.test(r.externalUrl)) return json({ redirectUrl: r.externalUrl });
-  // No online gateway connected yet.
-  throw new HttpError(503, "התשלום אונליין עדיין לא זמין. נציג יחזור אליך להשלמת התשלום בטלפון.");
+  const order = r.mode === "gateway" && sumitConfigured(env) ? await store.getOrder(r.orderNumber) : null;
+  if (!order) throw new HttpError(503, "התשלום אונליין עדיין לא זמין. נציג יחזור אליך להשלמת התשלום בטלפון.");
+  const redirectUrl = await startSumit(env, {
+    order,
+    lines: [{ name: r.note ? `תשלום עבור הזמנה ${order.number} – ${r.note}`.slice(0, 200) : `תשלום עבור הזמנה ${order.number}`, unitPrice: r.amount, qty: 1 }],
+    externalId: requestExternalId(order.number, r.token),
+    description: `הזמנה ${order.number} – מלטון`,
+    successUrl: `${url.origin}/api/payments/sumit/return?order=${encodeURIComponent(order.number)}&pr=${encodeURIComponent(r.token)}`,
+    cancelUrl: `${url.origin}/pay/${encodeURIComponent(r.token)}`,
+  });
+  return json({ redirectUrl });
 }
 
 export async function getPaymentStatus({ store, params }: Ctx) {

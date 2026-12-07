@@ -5,6 +5,8 @@ import type { FulfilmentMethod } from "@/types/delivery";
 import { cartTotals } from "@/lib/cart-math";
 
 const STORAGE_KEY = "melton-cart-v2";
+/** Order sent to the payment page; the success page empties the cart when it returns. */
+export const PENDING_ORDER_KEY = "melton-pending-order";
 export const MAX_QTY = 9999;
 
 /**

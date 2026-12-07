@@ -5,6 +5,7 @@ import { he } from "date-fns/locale";
 import { AlertTriangle, CalendarIcon, Loader2, Lock, Truck, Warehouse } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { z } from "zod";
 
 import { CHECKOUT_STEPS, CheckoutStepper } from "@/components/checkout/CheckoutStepper";
 import { CitySelect } from "@/components/checkout/CitySelect";
@@ -15,7 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Turnstile } from "@/components/forms/Turnstile";
 import { useSettings } from "@/hooks/use-settings";
 import { api, errorMessage } from "@/lib/api";
-import { useCart } from "@/lib/cart";
+import { PENDING_ORDER_KEY, useCart } from "@/lib/cart";
 import { needsCrane } from "@/lib/cart-math";
 import { customerSchema, formatPhone, isDeliveryDateAllowed, normalizePhone, toDateKey } from "@/lib/checkout";
 import { formatILS, formatWeight } from "@/lib/format";
@@ -35,6 +36,7 @@ export const Route = createFileRoute("/checkout")({
       { name: "robots", content: "noindex" },
     ],
   }),
+  validateSearch: z.object({ payment: z.enum(["cancelled", "failed"]).optional().catch(undefined) }),
   component: CheckoutPage,
 });
 
@@ -67,6 +69,13 @@ function Field({ id, label, error, optional, children }: { id: string; label: st
 function CheckoutPage() {
   const { lines, totals, method: cartMethod, clear } = useCart();
   const navigate = useNavigate();
+  const { payment: paymentResult } = Route.useSearch();
+  useEffect(() => {
+    if (!paymentResult) return;
+    if (paymentResult === "cancelled") toast.info("התשלום בוטל", { description: "לא בוצע חיוב. העגלה שמורה – אפשר לנסות שוב." });
+    else toast.error("התשלום לא אושר", { description: "לא בוצע חיוב. אפשר לנסות שוב או להתקשר אלינו." });
+    void navigate({ to: "/checkout", search: {}, replace: true });
+  }, [paymentResult, navigate]);
   const [step, setStep] = useState(0);
   const [details, setDetails] = useState<Details>({ name: "", phone: "", email: "", taxId: "", company: "" });
   const [delivery, setDelivery] = useState<DeliveryForm>({
@@ -139,7 +148,13 @@ function CheckoutPage() {
     },
     onSuccess: async ({ order, payment }) => {
       if (payment.redirectUrl) {
-        // Real gateway: the hosted page returns the customer to /order/success/:orderNumber.
+        // Real gateway: the hosted page returns the customer to /order/success/:orderNumber,
+        // which empties the cart for this order.
+        try {
+          sessionStorage.setItem(PENDING_ORDER_KEY, order.orderNumber);
+        } catch {
+          /* storage blocked: the cart just stays filled */
+        }
         window.location.assign(payment.redirectUrl);
         return;
       }

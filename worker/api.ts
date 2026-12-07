@@ -37,6 +37,7 @@ route("POST", "/track/lookup", pub.findOrder);
 route("GET", "/track/:token", pub.trackOrder);
 route("POST", "/quotes", pub.createQuoteRequest);
 route("POST", "/messages", pub.sendMessage);
+route("GET", "/payments/sumit/return", pub.sumitReturn);
 route("GET", "/pay/:token", pub.getPaymentRequest);
 route("POST", "/pay/:token/start", pub.startPayment);
 route("GET", "/pay/:token/status", pub.getPaymentStatus);

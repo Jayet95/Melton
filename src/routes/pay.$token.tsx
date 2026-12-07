@@ -1,9 +1,11 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { he } from "date-fns/locale";
 import { Ban, CheckCircle2, Clock, Loader2, Lock, Phone, PhoneCall, ShieldCheck, Truck, Warehouse } from "lucide-react";
 import { toast } from "sonner";
+import { z } from "zod";
+import { useEffect } from "react";
 
 import { Logo } from "@/components/store/Logo";
 import { Button } from "@/components/ui/button";
@@ -25,6 +27,7 @@ export const Route = createFileRoute("/pay/$token")({
       { name: "robots", content: "noindex" },
     ],
   }),
+  validateSearch: z.object({ payment: z.enum(["failed"]).optional().catch(undefined) }),
   component: PayPage,
 });
 
@@ -32,6 +35,13 @@ const PAYMENT_BRANDS = ["Visa", "Mastercard", "Bit", "Apple Pay"];
 
 function PayPage() {
   const { token } = Route.useParams();
+  const { payment: paymentResult } = Route.useSearch();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (paymentResult !== "failed") return;
+    toast.error("התשלום לא אושר", { description: "לא בוצע חיוב. אפשר לנסות שוב או לבקש שנחזור אליך." });
+    void navigate({ to: "/pay/$token", params: { token }, search: {}, replace: true });
+  }, [paymentResult, navigate, token]);
   const { data, isPending, isError } = useQuery({ queryKey: ["pay", token], queryFn: () => api.getPaymentRequest(token), refetchOnWindowFocus: true });
 
   if (isPending) {
