@@ -231,4 +231,9 @@ export const EN_CATALOG: Record<string, string> = {
   "בלה": "Bale",
   "שק 25 ק״ג": "25 kg bag",
   "חבית": "Drum",
+  "צריך חיתוך לפי מידה": "I need it cut to size",
+  "מידות החיתוך": "Cutting sizes",
+  "למשל: 4 רשתות בגודל 1.20×2.90 מ׳": "e.g. 4 sheets of 1.20×2.90 m",
+  "נתאם איתך את החיתוך בטלפון. ייתכן תוספת מחיר לחיתוך.": "We'll confirm the cutting with you by phone. Cutting may cost extra.",
+  "חיתוך: ": "Cutting: ",
 };

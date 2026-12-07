@@ -58,7 +58,7 @@ export interface SumitLine {
 
 /** The lines SUMIT puts on the invoice for a web order: products, delivery and crane. */
 export function orderLines(order: Order): SumitLine[] {
-  const lines: SumitLine[] = order.items.map((i) => ({ name: i.unitLabel ? `${i.name} (${i.unitLabel})` : i.name, sku: i.sku, unitPrice: i.price, qty: i.qty }));
+  const lines: SumitLine[] = order.items.map((i) => ({ name: `${i.unitLabel ? `${i.name} (${i.unitLabel})` : i.name}${i.note ? ` – ${i.note}` : ""}`.slice(0, 200), sku: i.sku, unitPrice: i.price, qty: i.qty }));
   if (order.totals.delivery > 0) lines.push({ name: "משלוח", unitPrice: order.totals.delivery, qty: 1 });
   if (order.totals.crane > 0) lines.push({ name: "פריקה במנוף", unitPrice: order.totals.crane, qty: 1 });
   return lines;

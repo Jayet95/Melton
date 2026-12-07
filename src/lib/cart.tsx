@@ -27,6 +27,8 @@ export interface CartLine {
   unitLabel: string;
   image: string;
   weightKg: number;
+  /** Customer request for this line, e.g. cutting sizes. */
+  note?: string | undefined;
 }
 
 interface CartState {
@@ -51,7 +53,7 @@ function reducer(state: CartState, action: Action): CartState {
     case "add": {
       const existing = state.items.find((i) => i.slug === action.line.slug);
       const items = existing
-        ? state.items.map((i) => (i.slug === action.line.slug ? { ...action.line, qty: clampQty(i.qty + action.line.qty) } : i))
+        ? state.items.map((i) => (i.slug === action.line.slug ? { ...action.line, note: action.line.note ?? i.note, qty: clampQty(i.qty + action.line.qty) } : i))
         : [...state.items, { ...action.line, qty: clampQty(action.line.qty) }];
       return { ...state, items };
     }
@@ -90,7 +92,7 @@ interface CartContextValue {
   totals: ReturnType<typeof cartTotals>;
   isDrawerOpen: boolean;
   setDrawerOpen: (open: boolean) => void;
-  addItem: (product: Product, qty: number, options?: { openDrawer?: boolean }) => void;
+  addItem: (product: Product, qty: number, options?: { openDrawer?: boolean; note?: string }) => void;
   setQty: (slug: string, qty: number) => void;
   removeItem: (slug: string) => void;
   setMethod: (method: FulfilmentMethod) => void;
@@ -123,11 +125,11 @@ export function CartProvider({ children, onAdded }: { children: ReactNode; onAdd
   const totals = useMemo(() => cartTotals(state.items), [state.items]);
 
   const addItem = useCallback(
-    (product: Product, qty: number, options?: { openDrawer?: boolean }) => {
+    (product: Product, qty: number, options?: { openDrawer?: boolean; note?: string }) => {
       if (product.price <= 0) return; // "price on request" products are quoted, not sold online
       dispatch({
         type: "add",
-        line: { slug: product.slug, qty, name: product.name, ...(product.nameEn ? { nameEn: product.nameEn } : {}), brand: product.brand, sku: product.sku, price: product.price, unitLabel: product.unitLabel, image: product.images[0] ?? "", weightKg: product.weightKg },
+        line: { slug: product.slug, qty, name: product.name, ...(product.nameEn ? { nameEn: product.nameEn } : {}), brand: product.brand, sku: product.sku, price: product.price, unitLabel: product.unitLabel, image: product.images[0] ?? "", weightKg: product.weightKg, ...(options?.note ? { note: options.note } : {}) },
       });
       onAdded?.(t("נוספו {qty} × {name} לעגלה", { qty, name: localName(product) }));
       if (options?.openDrawer ?? true) setDrawerOpen(true);

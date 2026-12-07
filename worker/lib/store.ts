@@ -45,6 +45,11 @@ export class Store {
       .bind(p.id, p.seo.slug, p.sku, p.status, p.categoryId, rank ?? 50, JSON.stringify(p), p.createdAt, p.updatedAt, rank ?? null);
   }
   deleteProduct = (id: string) => this.db.prepare("DELETE FROM products WHERE id = ?").bind(id);
+
+  // ---------- Images (product photos, served at /media/:id) ----------
+  putImage = (id: string, contentType: string, data: ArrayBuffer) =>
+    this.db.prepare("INSERT INTO images (id, content_type, data, size, created_at) VALUES (?, ?, ?, ?, ?)").bind(id, contentType, data, data.byteLength, nowIso());
+  getImage = (id: string) => this.db.prepare("SELECT content_type, data FROM images WHERE id = ?").bind(id).first<{ content_type: string; data: ArrayBuffer | number[] }>();
   /** Product ids/slugs that appear in any order (they can't be hard-deleted). */
   async productSlugsInOrders(): Promise<Set<string>> {
     const { results } = await this.db

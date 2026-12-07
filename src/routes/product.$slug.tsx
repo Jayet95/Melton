@@ -15,6 +15,7 @@ import { useCart } from "@/lib/cart";
 import { formatILS } from "@/lib/format";
 import { localDescription, localName, t } from "@/lib/i18n";
 import { productJsonLd } from "@/lib/seo";
+import { CutToSize, cutNote, type CutRequest } from "@/components/store/CutToSize";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/product/$slug")({
@@ -103,7 +104,11 @@ function ProductView({ slug }: { slug: string }) {
   // Price 0 = "price on request": no cart, ask for a quote instead.
   const onRequest = product.price <= 0;
   const mainImage = product.images[activeImage] ?? product.images[0];
-  const add = () => addItem(product, qty);
+  const [cut, setCut] = useState<CutRequest>({ wanted: false, details: "" });
+  const note = product.cutToSize ? cutNote(cut) : "";
+  const add = () => addItem(product, qty, note ? { note } : undefined);
+  // The quote form gets the product (and cutting sizes) as its first line.
+  const quoteItem = `${product.name}${note ? ` – ${note}` : ""}`.slice(0, 200);
   const name = localName(product);
   const unitLabel = t(product.unitLabel);
 
@@ -187,12 +192,13 @@ function ProductView({ slug }: { slug: string }) {
           </div>
 
           <div className="rounded-lg border border-border bg-card p-5 shadow-card">
+            {product.cutToSize && <CutToSize value={cut} onChange={setCut} />}
             {onRequest ? (
               <>
                 <p className="text-3xl font-extrabold text-foreground">{t("מחיר לפי הצעה")}</p>
                 <p className="mt-1 text-sm text-muted-foreground">{unitLabel} · {t("השאירו פרטים ונחזור אליכם עם מחיר, או התקשרו אלינו.")}</p>
                 <Button asChild size="lg" className="mt-5 w-full font-bold">
-                  <Link to="/quote" search={{ item: product.name }}>
+                  <Link to="/quote" search={{ item: quoteItem }}>
                     <FileText aria-hidden="true" /> {t("בקשת הצעת מחיר")}
                   </Link>
                 </Button>
@@ -266,7 +272,7 @@ function ProductView({ slug }: { slug: string }) {
       {onRequest ? (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 p-3 shadow-raised backdrop-blur lg:hidden">
           <Button asChild className="h-11 w-full font-bold">
-            <Link to="/quote" search={{ item: product.name }}>
+            <Link to="/quote" search={{ item: quoteItem }}>
               <FileText aria-hidden="true" /> {t("בקשת הצעת מחיר")}
             </Link>
           </Button>

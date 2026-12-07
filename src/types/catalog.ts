@@ -59,6 +59,8 @@ export interface Product {
   /** English name / description for the English site (optional). */
   nameEn?: string;
   descriptionEn?: string;
+  /** Customers can ask for it cut to size (e.g. steel mesh). */
+  cutToSize?: boolean;
   brand: string;
   sku: string;
   category: string;

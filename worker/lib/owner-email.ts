@@ -41,7 +41,8 @@ export function buildNewOrderEmail(order: Order, origin: string): OwnerMail {
     `${where}${when}`,
     f.notes ? `הערות: ${f.notes}` : "",
     "",
-    ...order.items.map((i) => `• ${i.name} × ${i.qty} ${i.unitLabel} — ${ils(i.price * i.qty)}`),
+    ...order.items.map((i) => `• ${i.name} × ${i.qty} ${i.unitLabel} — ${ils(i.price * i.qty)}${i.note ? `
+  ${i.note}` : ""}`),
     "",
     `מוצרים: ${ils(order.totals.subtotal)} · משלוח: ${ils(order.totals.delivery)}${order.totals.crane ? ` · מנוף: ${ils(order.totals.crane)}` : ""}`,
     `סה״כ: ${ils(order.totals.total)}`,
@@ -63,7 +64,7 @@ export function buildNewOrderEmail(order: Order, origin: string): OwnerMail {
 ${f.notes ? `<p style="margin:0 0 4px;font-size:15px">הערות: ${esc(f.notes)}</p>` : ""}
 <table role="table" style="width:100%;border-collapse:collapse;font-size:14px;margin-top:16px">
 <thead><tr><th style="text-align:right;padding:8px;background:#f3f4f6">מוצר</th><th style="text-align:right;padding:8px;background:#f3f4f6">כמות</th><th style="text-align:right;padding:8px;background:#f3f4f6">סכום</th></tr></thead>
-<tbody>${order.items.map((i) => `<tr><td style="${cell}">${esc(i.name)}</td><td style="${cell}">${i.qty} ${esc(i.unitLabel)}</td><td style="${cell}">${ils(i.price * i.qty)}</td></tr>`).join("")}</tbody></table>
+<tbody>${order.items.map((i) => `<tr><td style="${cell}">${esc(i.name)}${i.note ? `<br><b>${esc(i.note)}</b>` : ""}</td><td style="${cell}">${i.qty} ${esc(i.unitLabel)}</td><td style="${cell}">${ils(i.price * i.qty)}</td></tr>`).join("")}</tbody></table>
 <p style="margin:16px 0 0;font-size:14px;color:#4b5563">מוצרים ${ils(order.totals.subtotal)} · משלוח ${ils(order.totals.delivery)}${order.totals.crane ? ` · מנוף ${ils(order.totals.crane)}` : ""}</p>
 <p style="margin:4px 0 0;font-size:20px;font-weight:700">סה״כ ${ils(order.totals.total)}</p>
 <p style="margin:24px 0 0"><a href="${esc(admin)}" style="display:inline-block;background:#c2410c;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:700">לניהול ההזמנה</a></p>

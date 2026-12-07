@@ -163,6 +163,7 @@ function TrackOrderView({ order }: { order: PublicOrder }) {
               <span className="min-w-0">
                 <span className="block font-semibold">{i.name}</span>
                 <span className="text-muted-foreground">{i.qty} × {i.unitLabel}</span>
+                {i.note && <span className="block text-sm font-medium">{i.note}</span>}
               </span>
               <span className="shrink-0 tabular-nums">{formatILS(i.price * i.qty)}</span>
             </li>

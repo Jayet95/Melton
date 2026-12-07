@@ -60,6 +60,7 @@ export function toPublicProduct(p: AdminProduct, ctx: CatalogContext, now = new 
     name: p.name,
     ...(p.nameEn ? { nameEn: p.nameEn } : {}),
     ...(p.descriptionEn ? { descriptionEn: p.descriptionEn } : {}),
+    ...(p.cutToSize ? { cutToSize: true } : {}),
     brand: p.brand,
     sku: p.sku,
     category: parent?.slug ?? p.categoryId,

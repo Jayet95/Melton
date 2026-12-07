@@ -140,7 +140,7 @@ function CheckoutPage() {
               ...(activeQuote ? { zoneId: activeQuote.zoneId } : {}),
             }
           : { method: "pickup" },
-        items: lines.map((l) => ({ slug: l.slug, qty: l.qty })),
+        items: lines.map((l) => ({ slug: l.slug, qty: l.qty, ...(l.note ? { note: l.note } : {}) })),
         ...(turnstileToken ? { turnstileToken } : {}),
       });
       const payment = await api.startCheckoutPayment(order.orderNumber);

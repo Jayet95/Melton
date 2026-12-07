@@ -60,7 +60,7 @@ export default {
     }
     // Search-engine files live at the site root but are built by the API.
     const { pathname } = new URL(request.url);
-    if (pathname === "/sitemap.xml" || pathname === "/google-feed.xml") {
+    if (pathname === "/sitemap.xml" || pathname === "/google-feed.xml" || pathname.startsWith("/media/")) {
       const apiUrl = new URL(request.url);
       apiUrl.pathname = `/api${pathname}`;
       return handleApi(new Request(apiUrl, request), bindings);

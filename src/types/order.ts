@@ -21,6 +21,8 @@ export interface OrderItem {
   price: number;
   qty: number;
   weightKg: number;
+  /** Customer request for this line, e.g. cutting sizes ("חיתוך: ..."). */
+  note?: string;
 }
 
 export interface OrderStatusEvent {
@@ -92,7 +94,7 @@ export interface PublicOrder {
 export interface CreateOrderInput {
   customer: OrderCustomer;
   fulfilment: OrderFulfilment;
-  items: { slug: string; qty: number }[];
+  items: { slug: string; qty: number; note?: string }[];
   turnstileToken?: string;
 }
 

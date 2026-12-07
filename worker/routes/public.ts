@@ -100,6 +100,16 @@ export async function getFeaturedProducts({ store }: Ctx) {
   return json(ids.map((id) => all.find((p) => p.id === id)?.seo.slug).map((slug) => (slug ? bySlug.get(slug) : undefined)).filter((p): p is Product => !!p));
 }
 
+// ---------- Product photos ----------
+
+/** GET /media/:id — an uploaded product photo (ids are random and never reused, so cache forever). */
+export async function getMedia({ store, params }: Ctx) {
+  const row = await store.getImage(params["id"] ?? "");
+  if (!row) return new Response("Not found", { status: 404 });
+  const body = row.data instanceof ArrayBuffer ? row.data : new Uint8Array(row.data).buffer;
+  return new Response(body, { headers: { "content-type": row.content_type, "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" } });
+}
+
 // ---------- Search engines ----------
 
 const xmlResponse = (body: string) =>
@@ -185,13 +195,14 @@ export async function createOrder({ store, env, request, url }: Ctx) {
   // Prices always come from the catalog, never from the browser.
   const active = await store.listActiveProducts();
   const now = new Date();
-  const items: OrderItem[] = input.items.map(({ slug, qty }) => {
+  const items: OrderItem[] = input.items.map(({ slug, qty, note }) => {
     const p = active.find((x) => x.seo.slug === slug);
     if (!p) throw new HttpError(400, "מוצר לא קיים בקטלוג");
     if (stockStatus(p) === "out") throw new HttpError(409, `${p.name} אזל מהמלאי`);
     if (effectivePrice(p, now) <= 0) throw new HttpError(400, `${p.name}: מחיר לפי הצעה – נא לבקש הצעת מחיר`);
     const q = Math.max(p.minQty || 1, Math.min(100000, Math.floor(Number(qty) || 0)));
-    return { slug, name: p.name, sku: p.sku, unitLabel: p.unitLabel, price: effectivePrice(p, now), qty: q, weightKg: p.weightKg };
+    const lineNote = p.cutToSize ? clean(note, 320) : "";
+    return { slug, name: p.name, sku: p.sku, unitLabel: p.unitLabel, price: effectivePrice(p, now), qty: q, weightKg: p.weightKg, ...(lineNote ? { note: lineNote } : {}) };
   });
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
   const weightKg = items.reduce((s, i) => s + i.weightKg * i.qty, 0);

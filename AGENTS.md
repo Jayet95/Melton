@@ -30,7 +30,8 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules (Melton store)
-- All UI is Hebrew RTL (`<html lang="he" dir="rtl">`); use logical classes (ms/me/ps/pe/start/end); physical sides only where the brief names one (cart drawer from the left, accessibility button bottom-left, WhatsApp bottom-right). Why: RTL correctness everywhere.
+- The store is Hebrew RTL by default with an English (LTR) option: wrap every customer-facing string in `t("…")` from `src/lib/i18n` (the Hebrew text is the key; add the English to `src/lib/i18n/en-*.ts`), never call `t()` at module top level, show product names with `localName()`, and use logical classes (ms/me/ps/pe/start/end) so layouts mirror. The admin is Hebrew only. Why: one codebase for both languages.
+- Product photos uploaded in the admin are resized in the browser and stored in D1 (`images` table), served at `/media/:id`. Why: no separate storage service to manage.
 - All data goes through `src/lib/api.ts` only, called from TanStack Query (`src/lib/queries.ts`); components never import `src/mocks/*`. Empty `VITE_API_URL` = mock mode, otherwise fetch the Cloudflare Worker. Why: the Worker replaces the mocks without touching pages.
 - No Supabase / Lovable Cloud backend. Why: the owner's backend is a Cloudflare Worker.
 - Shared API types live in `src/types/*`; money is integer agorot everywhere, shown with `formatILS`. Why: no float rounding in prices.

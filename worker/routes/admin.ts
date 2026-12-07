@@ -10,6 +10,8 @@ import type { DeliveryZone } from "@/types/delivery";
 import type { Order, OrderCustomer, OrderFulfilment, OrderItem, OrderStatus } from "@/types/order";
 import type { CreatePaymentRequestInput, ManualPaymentMethod, PaymentRequest, PaymentRequestStatus } from "@/types/payment-request";
 import { MANUAL_PAYMENT_LABELS } from "@/types/payment-request";
+
+import { MAX_IMAGE_BYTES, sniffImageType } from "../lib/images";
 import type { StoreSettings } from "@/types/settings";
 
 import { currentActor, requirePermission } from "../lib/auth";
@@ -609,4 +611,19 @@ export async function listAudit({ request, env, store, url }: Ctx) {
   if (entity) list = list.filter((a) => a.entity === entity);
   if (entityId) list = list.filter((a) => a.entityId.split(",").includes(entityId));
   return json(list);
+}
+
+// ---------- Product photos ----------
+
+/** POST /api/admin/images (raw image body) → { url: "/media/<id>" } */
+export async function uploadImage({ request, env, store }: Ctx) {
+  const actor = await requirePermission(request, env, store, "products.edit");
+  const data = await request.arrayBuffer();
+  if (data.byteLength === 0) throw new HttpError(400, "לא התקבלה תמונה");
+  if (data.byteLength > MAX_IMAGE_BYTES) throw new HttpError(413, "התמונה גדולה מדי");
+  const type = sniffImageType(new Uint8Array(data, 0, Math.min(16, data.byteLength)));
+  if (!type) throw new HttpError(415, "סוג קובץ לא נתמך – רק JPG, PNG או WebP");
+  const id = newId("img");
+  await store.commit(store.putImage(id, type, data), store.audit(actor.name, { entity: "product", entityId: id, action: "create", summary: `הועלתה תמונה (${Math.round(data.byteLength / 1024)} KB)`, changes: [] }));
+  return json({ url: `/media/${id}` });
 }

@@ -24,6 +24,7 @@ export function CartLineItem({ line, onNavigate }: { line: CartLine; onNavigate?
             <p className="text-xs text-muted-foreground">
               {line.brand} · {formatILS(line.price)} / {t(line.unitLabel)}
             </p>
+            {line.note && <p className="mt-0.5 text-xs font-semibold text-foreground">{line.note.replace(/^חיתוך: /, t("חיתוך: "))}</p>}
           </div>
           <button
             type="button"

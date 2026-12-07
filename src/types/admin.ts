@@ -27,6 +27,8 @@ export interface AdminProduct {
   /** English name and description for the English site (optional; Hebrew is shown when empty). */
   nameEn?: string;
   descriptionEn?: string;
+  /** Customers can ask for it cut to size (e.g. steel mesh). */
+  cutToSize?: boolean;
   sku: string;
   brand: string;
   categoryId: string;

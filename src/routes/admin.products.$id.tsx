@@ -14,6 +14,7 @@ import { api, errorMessage } from "@/lib/api";
 import { shekelsToAgorot } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PRODUCT_STATUS_LABELS, type AdminProduct, type ProductStatus } from "@/types/admin";
+import { ProductImages } from "@/components/admin/ProductImages";
 import { SALE_UNIT_LABELS, type SaleUnit } from "@/types/catalog";
 
 export const Route = createFileRoute("/admin/products/$id")({
@@ -41,6 +42,7 @@ interface FormState {
   stockQty: string;
   lowStockThreshold: string;
   allowBackorder: boolean;
+  cutToSize: boolean;
   weightKg: string;
   requiresCrane: boolean;
   pickup: boolean;
@@ -88,6 +90,7 @@ function toForm(p: AdminProduct): FormState {
     stockQty: String(p.stockQty),
     lowStockThreshold: String(p.lowStockThreshold),
     allowBackorder: p.allowBackorder,
+    cutToSize: p.cutToSize ?? false,
     weightKg: String(p.weightKg),
     requiresCrane: p.requiresCrane,
     pickup: p.pickup,
@@ -100,7 +103,7 @@ function toForm(p: AdminProduct): FormState {
 
 const EMPTY: FormState = {
   name: "", nameEn: "", descriptionEn: "", sku: "", brand: "", categoryId: "", subcategoryId: "", price: "", priceOnRequest: false, salePrice: "", contractorPrice: "",
-  unit: "unit", unitLabel: "יחידה", minQty: "1", step: "1", stockQty: "0", lowStockThreshold: "0", allowBackorder: true,
+  unit: "unit", unitLabel: "יחידה", minQty: "1", step: "1", stockQty: "0", lowStockThreshold: "0", allowBackorder: true, cutToSize: false,
   weightKg: "0", requiresCrane: false, pickup: true, description: "", images: "", seoSlug: "", status: "active",
 };
 
@@ -218,6 +221,7 @@ function ProductEditor() {
       stockQty: num(form.stockQty),
       lowStockThreshold: num(form.lowStockThreshold),
       allowBackorder: form.allowBackorder,
+      cutToSize: form.cutToSize,
       weightKg: num(form.weightKg),
       requiresCrane: form.requiresCrane,
       pickup: form.pickup,
@@ -297,9 +301,14 @@ function ProductEditor() {
               <Field label="תיאור באנגלית" name="descriptionEn" className="sm:col-span-2">
                 {(p) => <textarea {...p} dir="ltr" rows={3} value={form.descriptionEn} onChange={(e) => set("descriptionEn", e.target.value)} disabled={ro} className={cn(adminInput, "h-auto py-2")} />}
               </Field>
-              <Field label="קישורי תמונות" name="images" hint="קישור אחד בכל שורה. בלי תמונה תוצג תמונה כללית." className="sm:col-span-2">
-                {(p) => <textarea {...p} dir="ltr" rows={3} value={form.images} onChange={(e) => set("images", e.target.value)} disabled={ro} placeholder="https://…" className={cn(adminInput, "h-auto py-2")} />}
-              </Field>
+              <div className="sm:col-span-2">
+                <p className="mb-2 text-sm font-semibold">תמונות</p>
+                <ProductImages
+                  images={form.images.split(/\s*\n\s*/).map((x) => x.trim()).filter(Boolean)}
+                  onChange={(next) => set("images", next.join("\n"))}
+                  disabled={ro}
+                />
+              </div>
             </div>
           </Panel>
 
@@ -393,6 +402,7 @@ function ProductEditor() {
             </div>
             <div className="mt-4">
               <Check label="אפשר להזמין גם כשאין במלאי" checked={form.allowBackorder} onChange={(v) => set("allowBackorder", v)} disabled={!canStock && ro} />
+              <Check label="הלקוח יכול לבקש חיתוך לפי מידה" checked={form.cutToSize} onChange={(v) => set("cutToSize", v)} disabled={ro} />
             </div>
           </Panel>
         </div>
