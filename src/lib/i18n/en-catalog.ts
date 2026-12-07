@@ -236,5 +236,4 @@ export const EN_CATALOG: Record<string, string> = {
   "למשל: 4 רשתות בגודל 1.20×2.90 מ׳": "e.g. 4 sheets of 1.20×2.90 m",
   "נתאם איתך את החיתוך בטלפון. ייתכן תוספת מחיר לחיתוך.": "We'll confirm the cutting with you by phone. Cutting may cost extra.",
   "חיתוך: ": "Cutting: ",
-  "{name} | מלטון חומרי בנייה": "{name} | Melton Building Materials",
 };
