@@ -160,6 +160,8 @@ export class Store {
   getSaleProductIds = () => this.getKv<string[]>("saleProductIds", []);
 
   // ---------- Messages ----------
+  listMessagesSince = (since: string) =>
+    this.many<{ id: string; at: string; kind: string; name: string }>("SELECT data FROM messages WHERE at > ? ORDER BY at", since);
   putMessage = (m: { kind: string; name: string; phone: string; email: string; message: string }) => {
     const id = newId("m");
     const at = nowIso();

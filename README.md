@@ -53,6 +53,14 @@ npx wrangler d1 execute melton-shop --remote --command "INSERT INTO users (id,em
    התצוגה המקדימה ב-`*.workers.dev` לא מוגנת ע"י Access, ולכן האדמין שם תמיד נעול — נכנסים דרך `shop-preview.melton-g.com/admin`.
 3. מקומית (`wrangler dev`) אפשר בלי Access: `--var DEV_ADMIN_EMAIL:<מייל של מנהל>` — עובד רק מ-localhost.
 
+## דוח יומי במייל
+כל יום א'–ו' ב-15:00 UTC (17:00/18:00 בישראל) נשלח דוח: הזמנות ותשלומים מאז הדוח הקודם, מה דורש טיפול (ממתינות לתשלום, לא נצפו, מוכנות, משלוחים מחר, דרישות תשלום פתוחות) ומלאי נמוך/אזל.
+- הקוד: `worker/lib/daily-report.ts` (התוכן), `worker/routes/reports.ts` (`/api/admin/reports/daily`), `worker/entry/cron-entry.mjs` (cron + שליחה). `scripts/add-cron-entry.mjs` מחבר את ה-wrapper אחרי ה-build.
+- דרוש: Cloudflare Email Routing פעיל על `melton-g.com`, והמייל של המקבל מאומת כ-Destination address.
+- הנמען הוא secret: `npx wrangler secret put REPORT_TO --name melton-shop` (וגם `--name melton-shop-preview`).
+- שליחה ידנית (מנהל מחובר): `POST /api/admin/reports/daily/send`. בתצוגה המקדימה אין cron, רק שליחה ידנית.
+- בדיקה מקומית: `wrangler dev --config .output/server/wrangler.json --var REPORT_TO:x@example.com` ואז `curl "http://localhost:8787/cdn-cgi/handler/scheduled?cron=0+15+*+*+SUN-FRI"` — המייל נשמר כקובץ ‎.eml.
+
 ## מה עוד לא מחובר
 - **סליקה**: אין סולק. הזמנה מהאתר נשארת "ממתינה לתשלום" והחנות גובה בטלפון / בדרישת תשלום ("קישור חיצוני" כבר עובד).
 - **SMS / מייל / וואטסאפ**: `worker/lib/notify.ts` רק רושם ללוג.

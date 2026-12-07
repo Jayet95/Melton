@@ -11,7 +11,9 @@ config.name = "melton-shop-preview";
 // Own subdomain (not shop.melton-g.com) so one Cloudflare Access app can protect /admin on both.
 config.routes = [{ pattern: "shop-preview.melton-g.com", custom_domain: true }];
 config.workers_dev = true;
-config.vars = { ...(config.vars ?? {}), MELTON_NOINDEX: "1" };
+config.vars = { ...(config.vars ?? {}), MELTON_NOINDEX: "1", SITE_URL: "https://shop-preview.melton-g.com" };
+// No daily cron on the preview (no duplicate emails); the admin "send now" endpoint still works.
+delete config.triggers;
 // Separate database so test orders never touch production data.
 config.d1_databases = [
   { binding: "DB", database_name: "melton-shop-preview", database_id: "461448c2-8ee2-4a80-b120-798b75e63013", migrations_dir: "../../worker/db/migrations" },

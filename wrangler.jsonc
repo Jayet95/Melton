@@ -15,8 +15,18 @@
       "database_id": "98d2545c-9233-4063-97a7-8fbd7f627191",
       "migrations_dir": "worker/db/migrations"
     }
-  ]
-  // Secrets / vars (set with `wrangler secret put`, not here):
+  ],
+  // Daily owner report (worker/entry/cron-entry.mjs): 15:00 UTC = 17:00/18:00 Israel, after closing.
+  // No Saturday run — Sunday's report covers everything since Friday's.
+  "triggers": { "crons": ["0 15 * * SUN-FRI"] },
+  // Cloudflare Email Routing on melton-g.com; can only send to verified destination addresses.
+  "send_email": [{ "name": "REPORT_EMAIL" }],
+  "vars": {
+    "REPORT_FROM": "reports@melton-g.com",
+    "SITE_URL": "https://shop.melton-g.com"
+  }
+  // Secrets (set with `wrangler secret put`, not here):
   //   ACCESS_TEAM_DOMAIN, ACCESS_AUD — Cloudflare Access for /admin
+  //   REPORT_TO — the Gmail that receives the daily report (must be a verified Email Routing destination)
   //   TURNSTILE_SECRET — form bot protection (optional)
 }

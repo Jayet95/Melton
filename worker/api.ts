@@ -5,6 +5,7 @@ import { errorResponse, HttpError, json } from "./lib/http";
 import { Store } from "./lib/store";
 import * as admin from "./routes/admin";
 import * as pub from "./routes/public";
+import * as reports from "./routes/reports";
 import type { Ctx } from "./routes/public";
 
 export type ApiEnv = Env;
@@ -84,6 +85,8 @@ route("POST", "/admin/payment-requests/:id/resend", admin.resendPaymentRequest);
 route("POST", "/admin/payment-requests/:id/cancel", admin.cancelPaymentRequest);
 route("POST", "/admin/payment-requests/:id/mark-paid", admin.markPaymentRequestPaid);
 route("GET", "/admin/audit", admin.listAudit);
+route("GET", "/admin/reports/daily", reports.getDailyReport);
+route("POST", "/admin/reports/daily/mark", reports.markDailyReportSent);
 
 export function isApiRequest(request: Request): boolean {
   return new URL(request.url).pathname.startsWith("/api/");
