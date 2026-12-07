@@ -2,6 +2,12 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "melton-dev (mock data)",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "5180", "--strictPort"],
+      "port": 5180
+    },
+    {
       "name": "melton-worker (run npm run build first)",
       "runtimeExecutable": "npx",
       "runtimeArgs": [

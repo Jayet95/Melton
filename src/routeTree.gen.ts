@@ -25,6 +25,8 @@ import { Route as PayTokenRouteImport } from './routes/pay.$token'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
 import { Route as TrackIndexRouteImport } from './routes/track.index'
 import { Route as TrackTokenRouteImport } from './routes/track.$token'
+import { Route as AdminProductsIndexRouteImport } from './routes/admin.products.index'
+import { Route as AdminProductsIdRouteImport } from './routes/admin.products.$id'
 import { Route as OrderSuccessOrderNumberRouteImport } from './routes/order.success.$orderNumber'
 import { Route as PayTokenReturnRouteImport } from './routes/pay.$token_.return'
 
@@ -109,6 +111,16 @@ const TrackTokenRoute = TrackTokenRouteImport.update({
   path: '/track/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminProductsIndexRoute = AdminProductsIndexRouteImport.update({
+  id: '/products/',
+  path: '/products/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminProductsIdRoute = AdminProductsIdRouteImport.update({
+  id: '/products/$id',
+  path: '/products/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
 const OrderSuccessOrderNumberRoute = OrderSuccessOrderNumberRouteImport.update({
   id: '/order/success/$orderNumber',
   path: '/order/success/$orderNumber',
@@ -137,8 +149,10 @@ export interface FileRoutesByFullPath {
   '/track/$token': typeof TrackTokenRoute
   '/admin/': typeof AdminIndexRoute
   '/track/': typeof TrackIndexRoute
+  '/admin/products/$id': typeof AdminProductsIdRoute
   '/order/success/$orderNumber': typeof OrderSuccessOrderNumberRoute
   '/pay/$token/return': typeof PayTokenReturnRoute
+  '/admin/products/': typeof AdminProductsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -156,8 +170,10 @@ export interface FileRoutesByTo {
   '/track/$token': typeof TrackTokenRoute
   '/admin': typeof AdminIndexRoute
   '/track': typeof TrackIndexRoute
+  '/admin/products/$id': typeof AdminProductsIdRoute
   '/order/success/$orderNumber': typeof OrderSuccessOrderNumberRoute
   '/pay/$token/return': typeof PayTokenReturnRoute
+  '/admin/products': typeof AdminProductsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -177,8 +193,10 @@ export interface FileRoutesById {
   '/track/$token': typeof TrackTokenRoute
   '/admin/': typeof AdminIndexRoute
   '/track/': typeof TrackIndexRoute
+  '/admin/products/$id': typeof AdminProductsIdRoute
   '/order/success/$orderNumber': typeof OrderSuccessOrderNumberRoute
   '/pay/$token_/return': typeof PayTokenReturnRoute
+  '/admin/products/': typeof AdminProductsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -199,8 +217,10 @@ export interface FileRouteTypes {
     | '/track/$token'
     | '/admin/'
     | '/track/'
+    | '/admin/products/$id'
     | '/order/success/$orderNumber'
     | '/pay/$token/return'
+    | '/admin/products/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -218,8 +238,10 @@ export interface FileRouteTypes {
     | '/track/$token'
     | '/admin'
     | '/track'
+    | '/admin/products/$id'
     | '/order/success/$orderNumber'
     | '/pay/$token/return'
+    | '/admin/products'
   id:
     | '__root__'
     | '/'
@@ -238,8 +260,10 @@ export interface FileRouteTypes {
     | '/track/$token'
     | '/admin/'
     | '/track/'
+    | '/admin/products/$id'
     | '/order/success/$orderNumber'
     | '/pay/$token_/return'
+    | '/admin/products/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -376,6 +400,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TrackTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/products/': {
+      id: '/admin/products/'
+      path: '/products'
+      fullPath: '/admin/products/'
+      preLoaderRoute: typeof AdminProductsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/products/$id': {
+      id: '/admin/products/$id'
+      path: '/products/$id'
+      fullPath: '/admin/products/$id'
+      preLoaderRoute: typeof AdminProductsIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/order/success/$orderNumber': {
       id: '/order/success/$orderNumber'
       path: '/order/success/$orderNumber'
@@ -395,10 +433,14 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteChildren {
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminProductsIdRoute: typeof AdminProductsIdRoute
+  AdminProductsIndexRoute: typeof AdminProductsIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminIndexRoute: AdminIndexRoute,
+  AdminProductsIdRoute: AdminProductsIdRoute,
+  AdminProductsIndexRoute: AdminProductsIndexRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
