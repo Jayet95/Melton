@@ -78,3 +78,19 @@ describe("daily report", () => {
     expect(report.text).toContain("ML-1");
   });
 });
+
+describe("new order email", () => {
+  it("summarises the order for the owner with escaped customer text", async () => {
+    const { buildNewOrderEmail } = await import("./owner-email");
+    const o = order("ML-7", {
+      customer: { name: "דני <b>", phone: "0521234567", email: "", taxId: "", company: "" },
+      items: [{ slug: "x", name: "מלט", sku: "C-1", unitLabel: "שק", price: 3690, qty: 2, weightKg: 25 }],
+      totals: { subtotal: 7380, delivery: 15000, crane: 0, total: 22380, weightKg: 50 },
+    });
+    const mail = buildNewOrderEmail(o, "https://shop.melton-g.com");
+    expect(mail.subject).toContain("ML-7");
+    expect(mail.text).toContain("מלט × 2 שק");
+    expect(mail.html).not.toContain("<b>");
+    expect(mail.html).toContain("https://shop.melton-g.com/admin");
+  });
+});

@@ -34,11 +34,11 @@ const encWord = (s) => {
   return words.join("\r\n ");
 };
 
-function buildMime({ from, to, subject, text, html }) {
+function buildMime({ from, fromName, to, subject, text, html }) {
   const boundary = `melton-${crypto.randomUUID()}`;
   const domain = from.split("@")[1] || "melton-g.com";
   return [
-    `From: ${encWord("מלטון – דוח יומי")} <${from}>`,
+    `From: ${encWord(fromName)} <${from}>`,
     `To: <${to}>`,
     `Subject: ${encWord(subject)}`,
     `Date: ${new Date().toUTCString()}`,
@@ -61,9 +61,9 @@ function buildMime({ from, to, subject, text, html }) {
   ].join("\r\n");
 }
 
-async function sendReport(env, report) {
+async function sendReport(env, report, fromName = "מלטון – דוח יומי") {
   if (!env.REPORT_EMAIL || !env.REPORT_FROM || !env.REPORT_TO) throw new Error("Report email is not configured (REPORT_EMAIL / REPORT_FROM / REPORT_TO)");
-  const raw = buildMime({ from: env.REPORT_FROM, to: env.REPORT_TO, subject: report.subject, text: report.text, html: report.html });
+  const raw = buildMime({ from: env.REPORT_FROM, fromName, to: env.REPORT_TO, subject: report.subject, text: report.text, html: report.html });
   await env.REPORT_EMAIL.send(new EmailMessage(env.REPORT_FROM, env.REPORT_TO, raw));
 }
 
@@ -91,6 +91,8 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), { status
 export default {
   ...app,
   async fetch(request, env, ctx) {
+    // Lets the API (worker/lib/owner-email.ts) email the owner, e.g. on a new order.
+    globalThis.__meltonSendOwnerEmail = (mail) => sendReport(env, mail, "אתר מלטון – הזמנות");
     const url = new URL(request.url);
     if (url.pathname === SEND_PATH) {
       if (request.method !== "POST") return json({ error: "הנתיב לא נמצא" }, 405);

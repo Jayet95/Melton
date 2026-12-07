@@ -3,6 +3,7 @@
 import type { Order } from "@/types/order";
 
 import type { Env } from "./d1";
+import { buildNewOrderEmail, sendOwnerEmail } from "./owner-email";
 
 export type NotifyEvent =
   | { kind: "order_created"; order: Order; origin: string }
@@ -19,4 +20,6 @@ export async function notify(_env: Env, event: NotifyEvent): Promise<void> {
       ? { kind: event.kind, order: event.order.number, status: event.order.status, track: `${event.origin}/track/${event.order.token}` }
       : event;
   console.log("[notify]", JSON.stringify(summary));
+  // Owner gets an email for every new web order (the daily report summarises them again).
+  if (event.kind === "order_created") await sendOwnerEmail(buildNewOrderEmail(event.order, event.origin));
 }

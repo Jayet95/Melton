@@ -53,7 +53,8 @@ npx wrangler d1 execute melton-shop --remote --command "INSERT INTO users (id,em
    התצוגה המקדימה ב-`*.workers.dev` לא מוגנת ע"י Access, ולכן האדמין שם תמיד נעול — נכנסים דרך `shop-preview.melton-g.com/admin`.
 3. מקומית (`wrangler dev`) אפשר בלי Access: `--var DEV_ADMIN_EMAIL:<מייל של מנהל>` — עובד רק מ-localhost.
 
-## דוח יומי במייל
+## מיילים למנהל: הזמנה חדשה + דוח יומי
+על כל הזמנה חדשה מהאתר נשלח מייל מיידי (`worker/lib/owner-email.ts`, נקרא מ-`notify.ts`) לאותו נמען `REPORT_TO`.
 כל יום א'–ו' ב-15:00 UTC (17:00/18:00 בישראל) נשלח דוח: הזמנות ותשלומים מאז הדוח הקודם, מה דורש טיפול (ממתינות לתשלום, לא נצפו, מוכנות, משלוחים מחר, דרישות תשלום פתוחות) ומלאי נמוך/אזל.
 - הקוד: `worker/lib/daily-report.ts` (התוכן), `worker/routes/reports.ts` (`/api/admin/reports/daily`), `worker/entry/cron-entry.mjs` (cron + שליחה). `scripts/add-cron-entry.mjs` מחבר את ה-wrapper אחרי ה-build.
 - דרוש: Cloudflare Email Routing פעיל על `melton-g.com`, והמייל של המקבל מאומת כ-Destination address.
