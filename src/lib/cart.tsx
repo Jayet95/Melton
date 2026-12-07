@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useReducer,
 import type { Product } from "@/types/catalog";
 import type { FulfilmentMethod } from "@/types/delivery";
 import { cartTotals } from "@/lib/cart-math";
+import { localName, t } from "@/lib/i18n";
 
 const STORAGE_KEY = "melton-cart-v2";
 /** Order sent to the payment page; the success page empties the cart when it returns. */
@@ -17,6 +18,8 @@ export interface CartLine {
   slug: string;
   qty: number;
   name: string;
+  /** English product name, when the catalog has one (display via localName). */
+  nameEn?: string | undefined;
   brand: string;
   sku: string;
   /** Agorot. */
@@ -124,9 +127,9 @@ export function CartProvider({ children, onAdded }: { children: ReactNode; onAdd
       if (product.price <= 0) return; // "price on request" products are quoted, not sold online
       dispatch({
         type: "add",
-        line: { slug: product.slug, qty, name: product.name, brand: product.brand, sku: product.sku, price: product.price, unitLabel: product.unitLabel, image: product.images[0] ?? "", weightKg: product.weightKg },
+        line: { slug: product.slug, qty, name: product.name, ...(product.nameEn ? { nameEn: product.nameEn } : {}), brand: product.brand, sku: product.sku, price: product.price, unitLabel: product.unitLabel, image: product.images[0] ?? "", weightKg: product.weightKg },
       });
-      onAdded?.(`נוספו ${qty} × ${product.name} לעגלה`);
+      onAdded?.(t("נוספו {qty} × {name} לעגלה", { qty, name: localName(product) }));
       if (options?.openDrawer ?? true) setDrawerOpen(true);
     },
     [onAdded],

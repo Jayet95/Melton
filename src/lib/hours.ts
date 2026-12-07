@@ -1,9 +1,12 @@
+import { isEnglish, t } from "@/lib/i18n";
 import type { OpeningHoursDay, StoreSettings } from "@/types/settings";
 
 const DAY_LETTERS = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
+const DAY_SHORT_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-/** "א׳–ה׳ 08:00–16:00 · ו׳ 08:00–13:00 · שבת סגור" */
+/** "א׳–ה׳ 08:00–16:00 · ו׳ 08:00–13:00 · שבת סגור" ("Sun–Thu 08:00–16:00 · Fri 08:00–13:00 · Sat Closed" in English). */
 export function hoursSummary(hours: OpeningHoursDay[]): string {
+  const letters = isEnglish() ? DAY_SHORT_EN : DAY_LETTERS;
   const sorted = [...hours].sort((a, b) => a.day - b.day);
   const groups: { from: number; to: number; open: string | null; close: string | null }[] = [];
   for (const h of sorted) {
@@ -13,8 +16,8 @@ export function hoursSummary(hours: OpeningHoursDay[]): string {
   }
   return groups
     .map((g) => {
-      const days = g.from === 6 && g.to === 6 ? "שבת" : g.from === g.to ? DAY_LETTERS[g.from] : `${DAY_LETTERS[g.from]}–${DAY_LETTERS[g.to]}`;
-      return g.open && g.close ? `${days} ${g.open}–${g.close}` : `${days} סגור`;
+      const days = g.from === 6 && g.to === 6 ? t("שבת") : g.from === g.to ? letters[g.from] : `${letters[g.from]}–${letters[g.to]}`;
+      return g.open && g.close ? `${days} ${g.open}–${g.close}` : `${days} ${t("סגור")}`;
     })
     .join(" · ");
 }
@@ -64,18 +67,24 @@ export function whatsappHref(phone: string, message?: string): string {
   return `https://wa.me/${intl}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
 }
 
+/** The address for display, in the current language. */
 export function fullAddress(s: Pick<StoreSettings, "address" | "city">): string {
+  return `${t(s.address)}, ${t(s.city)}`;
+}
+
+/** The address as stored (Hebrew), for map and navigation searches. */
+function mapAddress(s: Pick<StoreSettings, "address" | "city">): string {
   return `${s.address}, ${s.city}`;
 }
 
 export function wazeHref(s: Pick<StoreSettings, "address" | "city">): string {
-  return `https://waze.com/ul?q=${encodeURIComponent(fullAddress(s))}&navigate=yes`;
+  return `https://waze.com/ul?q=${encodeURIComponent(mapAddress(s))}&navigate=yes`;
 }
 
 export function googleMapsHref(s: Pick<StoreSettings, "address" | "city">): string {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress(s))}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapAddress(s))}`;
 }
 
 export function googleMapsEmbed(s: Pick<StoreSettings, "address" | "city">): string {
-  return `https://www.google.com/maps?q=${encodeURIComponent(fullAddress(s))}&output=embed&hl=he`;
+  return `https://www.google.com/maps?q=${encodeURIComponent(mapAddress(s))}&output=embed&hl=${isEnglish() ? "en" : "he"}`;
 }

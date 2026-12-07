@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 
+import { t } from "@/lib/i18n";
+
 import type { Category } from "@/types/catalog";
 
 export function CategoryCard({ category }: { category: Category }) {
@@ -22,10 +24,10 @@ export function CategoryCard({ category }: { category: Category }) {
       </div>
       <div className="flex items-center justify-between gap-2 p-3 sm:p-4">
         <div className="min-w-0">
-          <h3 className="truncate text-sm font-bold text-foreground sm:text-base">{category.name}</h3>
-          <p className="text-xs text-muted-foreground">{category.productCount} מוצרים</p>
+          <h3 className="truncate text-sm font-bold text-foreground sm:text-base">{t(category.name)}</h3>
+          <p className="text-xs text-muted-foreground">{t("{n} מוצרים", { n: category.productCount })}</p>
         </div>
-        <ArrowLeft className="size-4 shrink-0 text-primary transition-transform group-hover:-translate-x-1" aria-hidden="true" />
+        <ArrowLeft className="size-4 shrink-0 text-primary transition-transform ltr:rotate-180 rtl:group-hover:-translate-x-1 ltr:group-hover:translate-x-1" aria-hidden="true" />
       </div>
     </Link>
   );

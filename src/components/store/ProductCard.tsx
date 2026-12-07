@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import type { Product } from "@/types/catalog";
 import { useCart } from "@/lib/cart";
 import { formatILS } from "@/lib/format";
+import { localName, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import { QuantityStepper } from "./QuantityStepper";
@@ -18,6 +19,7 @@ export function ProductCard({ product, className, priority = false }: { product:
   // Price 0 = "price on request": no cart, ask for a quote instead.
   const onRequest = product.price <= 0;
   const image = product.images[0];
+  const name = localName(product);
   const discount = product.oldPrice ? Math.round((1 - product.price / product.oldPrice) * 100) : 0;
 
   return (
@@ -33,7 +35,7 @@ export function ProductCard({ product, className, priority = false }: { product:
             className={cn("size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]", soldOut && "opacity-60 grayscale")}
           />
         )}
-        {discount > 0 && <span className="absolute start-3 top-3 rounded-md bg-primary px-2 py-1 text-xs font-bold text-primary-foreground">מבצע −{discount}%</span>}
+        {discount > 0 && <span className="absolute start-3 top-3 rounded-md bg-primary px-2 py-1 text-xs font-bold text-primary-foreground">{t("מבצע −{n}%", { n: discount })}</span>}
       </Link>
 
       <div className="flex flex-1 flex-col gap-2 p-4">
@@ -43,40 +45,40 @@ export function ProductCard({ product, className, priority = false }: { product:
         </div>
         <h3 className="line-clamp-2 min-h-[2.75rem] text-base font-bold leading-snug text-foreground">
           <Link to="/product/$slug" params={{ slug: product.slug }} className="rounded-sm hover:text-primary">
-            {product.name}
+            {name}
           </Link>
         </h3>
         {onRequest ? (
           <div className="mt-auto">
-            <p className="text-lg font-extrabold text-foreground">מחיר לפי הצעה</p>
-            <p className="text-xs text-muted-foreground">{product.unitLabel} · צרו קשר לקבלת מחיר</p>
+            <p className="text-lg font-extrabold text-foreground">{t("מחיר לפי הצעה")}</p>
+            <p className="text-xs text-muted-foreground">{t(product.unitLabel)} · {t("צרו קשר לקבלת מחיר")}</p>
           </div>
         ) : (
         <div className="mt-auto">
           <p className="flex flex-wrap items-baseline gap-x-1.5">
             <span className="text-xl font-extrabold tabular-nums text-foreground">{formatILS(product.price)}</span>
-            <span className="text-sm text-muted-foreground">/ {product.unitLabel}</span>
+            <span className="text-sm text-muted-foreground">/ {t(product.unitLabel)}</span>
           </p>
           <p className="text-xs text-muted-foreground">
             {product.oldPrice && (
               <s className="me-2 tabular-nums">
-                <span className="sr-only">במקום </span>
+                <span className="sr-only">{t("במקום ")}</span>
                 {formatILS(product.oldPrice)}
               </s>
             )}
-            כולל מע״מ
+            {t("כולל מע״מ")}
           </p>
         </div>
         )}
         {onRequest ? (
           <Button asChild size="sm" variant="outline" className="mt-2 font-bold">
-            <Link to="/quote" search={{ item: product.name }} aria-label={`בקשת הצעת מחיר: ${product.name}`}>
-              <FileText aria-hidden="true" /> בקשת הצעת מחיר
+            <Link to="/quote" search={{ item: product.name }} aria-label={t("בקשת הצעת מחיר: {name}", { name })}>
+              <FileText aria-hidden="true" /> {t("בקשת הצעת מחיר")}
             </Link>
           </Button>
         ) : (
         <div className="mt-2 flex flex-wrap gap-2">
-          <QuantityStepper value={qty} onChange={setQty} size="sm" label={`כמות עבור ${product.name}`} disabled={soldOut} />
+          <QuantityStepper value={qty} onChange={setQty} size="sm" label={t("כמות עבור {name}", { name })} disabled={soldOut} />
           <Button
             size="sm"
             className="min-w-0 flex-1 font-bold"
@@ -85,10 +87,10 @@ export function ProductCard({ product, className, priority = false }: { product:
               addItem(product, qty);
               setQty(1);
             }}
-            aria-label={soldOut ? `${product.name} – אזל מהמלאי` : `הוספה לעגלה: ${product.name}`}
+            aria-label={soldOut ? t("{name} – אזל מהמלאי", { name }) : t("הוספה לעגלה: {name}", { name })}
           >
             <ShoppingCart aria-hidden="true" />
-            {soldOut ? "אזל" : "הוספה לעגלה"}
+            {soldOut ? t("אזל") : t("הוספה לעגלה")}
           </Button>
         </div>
         )}

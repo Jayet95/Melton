@@ -24,6 +24,9 @@ export interface SpecRow {
 export interface AdminProduct {
   id: string;
   name: string;
+  /** English name and description for the English site (optional; Hebrew is shown when empty). */
+  nameEn?: string;
+  descriptionEn?: string;
   sku: string;
   brand: string;
   categoryId: string;

@@ -4,6 +4,8 @@
 // as the signed-in user. Outside SSR, or for any other URL, fetch is untouched.
 import { AsyncLocalStorage } from "node:async_hooks";
 
+import "@/lib/i18n";
+
 import { handleApi, type ApiEnv } from "./api";
 
 const als = new AsyncLocalStorage<{ request: Request; env: ApiEnv }>();
@@ -29,5 +31,7 @@ function install() {
 
 export function runWithRequest<T>(request: Request, env: ApiEnv, fn: () => T): T {
   install();
+  // Lets shared code (src/lib/i18n) read the rendered request's cookies.
+  globalThis.__meltonSsrRequest ??= () => als.getStore()?.request;
   return als.run({ request, env }, fn);
 }

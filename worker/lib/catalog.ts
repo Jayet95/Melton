@@ -58,6 +58,8 @@ export function toPublicProduct(p: AdminProduct, ctx: CatalogContext, now = new 
   const product: Product = {
     slug: p.seo.slug,
     name: p.name,
+    ...(p.nameEn ? { nameEn: p.nameEn } : {}),
+    ...(p.descriptionEn ? { descriptionEn: p.descriptionEn } : {}),
     brand: p.brand,
     sku: p.sku,
     category: parent?.slug ?? p.categoryId,

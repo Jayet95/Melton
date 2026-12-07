@@ -1,6 +1,7 @@
 import { CheckCircle2, CircleAlert, CircleX } from "lucide-react";
 
 import { STOCK_LABELS, type StockStatus } from "@/types/catalog";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const styles: Record<StockStatus, string> = {
@@ -16,7 +17,7 @@ export function StockBadge({ status, className }: { status: StockStatus; classNa
   return (
     <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold", styles[status], className)}>
       <Icon className="size-3.5" aria-hidden="true" />
-      {STOCK_LABELS[status]}
+      {t(STOCK_LABELS[status])}
     </span>
   );
 }

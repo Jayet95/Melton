@@ -1,5 +1,6 @@
 import { useSettings } from "@/hooks/use-settings";
 import { whatsappHref } from "@/lib/hours";
+import { t } from "@/lib/i18n";
 
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
@@ -9,7 +10,7 @@ function WhatsAppIcon({ className }: { className?: string }) {
   );
 }
 
-/** Floating WhatsApp button, bottom-right (the accessibility button sits bottom-left). */
+/** Floating WhatsApp button, bottom start corner (bottom-right in Hebrew; the accessibility button sits at the bottom end). */
 export function WhatsAppFloat() {
   const s = useSettings();
   return (
@@ -17,8 +18,8 @@ export function WhatsAppFloat() {
       href={whatsappHref(s.whatsapp)}
       target="_blank"
       rel="noreferrer"
-      aria-label="שיחה בוואטסאפ"
-      className="fixed bottom-[calc(1rem+var(--sticky-bar-h,0px))] right-4 z-40 grid size-14 place-items-center rounded-full bg-success text-success-foreground shadow-raised transition-transform hover:scale-105"
+      aria-label={t("שיחה בוואטסאפ")}
+      className="fixed bottom-[calc(1rem+var(--sticky-bar-h,0px))] start-4 z-40 grid size-14 place-items-center rounded-full bg-success text-success-foreground shadow-raised transition-transform hover:scale-105"
     >
       <WhatsAppIcon className="size-8" />
     </a>

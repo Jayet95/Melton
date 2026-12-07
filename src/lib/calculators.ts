@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type { Calculator } from "@/types/catalog";
 
 export const TILE_WASTE = 0.1;
@@ -34,12 +35,12 @@ function round4(n: number): number {
 export function calculatorTitle(calc: Calculator): string {
   switch (calc.kind) {
     case "tiles":
-      return "מחשבון ריצוף";
+      return t("מחשבון ריצוף");
     case "blocks":
-      return "מחשבון בלוקים לקיר";
+      return t("מחשבון בלוקים לקיר");
     case "volume":
-      return "מחשבון כמויות לפי נפח";
+      return t("מחשבון כמויות לפי נפח");
     case "coverage":
-      return "מחשבון כיסוי שטח";
+      return t("מחשבון כיסוי שטח");
   }
 }

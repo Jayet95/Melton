@@ -5,15 +5,16 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { isIsraeliMobile } from "@/lib/checkout";
 import { api, errorMessage } from "@/lib/api";
+import { isEnglish, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/track/")({
   head: () => ({
     meta: [
-      { title: "מעקב הזמנה | מלטון חומרי בנייה" },
-      { name: "description", content: "בדקו את סטטוס ההזמנה לפי מספר הזמנה וטלפון." },
-      { property: "og:title", content: "מעקב הזמנה | מלטון" },
-      { property: "og:description", content: "בדקו את סטטוס ההזמנה לפי מספר הזמנה וטלפון." },
+      { title: t("מעקב הזמנה | מלטון חומרי בנייה") },
+      { name: "description", content: t("בדקו את סטטוס ההזמנה לפי מספר הזמנה וטלפון.") },
+      { property: "og:title", content: t("מעקב הזמנה | מלטון") },
+      { property: "og:description", content: t("בדקו את סטטוס ההזמנה לפי מספר הזמנה וטלפון.") },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -30,8 +31,8 @@ function TrackLookupPage() {
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!number.trim()) return setError("נא למלא מספר הזמנה");
-    if (!isIsraeliMobile(phone)) return setError("נא למלא את מספר הנייד שאיתו בוצעה ההזמנה");
+    if (!number.trim()) return setError(t("נא למלא מספר הזמנה"));
+    if (!isIsraeliMobile(phone)) return setError(t("נא למלא את מספר הנייד שאיתו בוצעה ההזמנה"));
     setBusy(true);
     setError("");
     let order: { token: string } | null = null;
@@ -42,7 +43,7 @@ function TrackLookupPage() {
       return setError(errorMessage(err));
     }
     setBusy(false);
-    if (!order) return setError("לא מצאנו הזמנה עם הפרטים האלה. בדקו את מספר ההזמנה והטלפון.");
+    if (!order) return setError(t("לא מצאנו הזמנה עם הפרטים האלה. בדקו את מספר ההזמנה והטלפון."));
     await navigate({ to: "/track/$token", params: { token: order.token } });
   };
 
@@ -51,20 +52,20 @@ function TrackLookupPage() {
   return (
     <div className="mx-auto max-w-md px-4 py-12 sm:py-20">
       <PackageSearch className="mx-auto size-14 text-primary" strokeWidth={1.5} aria-hidden="true" />
-      <h1 className="mt-4 text-center text-3xl font-extrabold">מעקב הזמנה</h1>
-      <p className="mt-2 text-center text-muted-foreground">הזינו את מספר ההזמנה והטלפון הנייד שאיתו הזמנתם.</p>
+      <h1 className="mt-4 text-center text-3xl font-extrabold">{t("מעקב הזמנה")}</h1>
+      <p className="mt-2 text-center text-muted-foreground">{t("הזינו את מספר ההזמנה והטלפון הנייד שאיתו הזמנתם.")}</p>
       <form onSubmit={(e) => void onSubmit(e)} noValidate className="mt-8 space-y-4 rounded-lg border border-border bg-card p-5 shadow-card">
         <div>
-          <label htmlFor="order-number" className="mb-1 block text-sm font-semibold">מספר הזמנה</label>
-          <input id="order-number" dir="ltr" placeholder="ML-100241" value={number} onChange={(e) => setNumber(e.target.value)} className={cn(input, "text-end")} />
+          <label htmlFor="order-number" className="mb-1 block text-sm font-semibold">{t("מספר הזמנה")}</label>
+          <input id="order-number" dir="ltr" placeholder="ML-100241" value={number} onChange={(e) => setNumber(e.target.value)} className={cn(input, !isEnglish() && "text-end")} />
         </div>
         <div>
-          <label htmlFor="order-phone" className="mb-1 block text-sm font-semibold">טלפון נייד</label>
-          <input id="order-phone" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" placeholder="050-1234567" value={phone} onChange={(e) => setPhone(e.target.value)} className={cn(input, "text-end")} />
+          <label htmlFor="order-phone" className="mb-1 block text-sm font-semibold">{t("טלפון נייד")}</label>
+          <input id="order-phone" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" placeholder="050-1234567" value={phone} onChange={(e) => setPhone(e.target.value)} className={cn(input, !isEnglish() && "text-end")} />
         </div>
         {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
         <Button type="submit" size="lg" className="h-12 w-full font-bold" disabled={busy}>
-          {busy && <Loader2 className="animate-spin" aria-hidden="true" />} איתור ההזמנה
+          {busy && <Loader2 className="animate-spin" aria-hidden="true" />} {t("איתור ההזמנה")}
         </Button>
       </form>
     </div>

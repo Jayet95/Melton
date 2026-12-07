@@ -2,6 +2,7 @@ import { Pause, Play } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import type { Product } from "@/types/catalog";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import { ProductCard } from "./ProductCard";
@@ -28,8 +29,8 @@ export function ProductMarquee({ products, title, titleId, action }: { products:
             type="button"
             onClick={() => setPaused((p) => !p)}
             aria-pressed={paused}
-            aria-label="עצירת תנועת המוצרים"
-            title={paused ? "הפעלת התנועה" : "עצירת התנועה"}
+            aria-label={t("עצירת תנועת המוצרים")}
+            title={paused ? t("הפעלת התנועה") : t("עצירת התנועה")}
             className="grid size-11 place-items-center rounded-full border border-border bg-card text-foreground shadow-card hover:bg-muted"
           >
             {paused ? <Play className="size-5" aria-hidden="true" /> : <Pause className="size-5" aria-hidden="true" />}

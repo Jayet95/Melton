@@ -227,6 +227,19 @@
 .marquee-track {
   animation: marquee-rtl var(--marquee-duration, 40s) linear infinite;
 }
+/* English (LTR): the row starts at the left, so the loop moves toward the left instead.
+   :where() keeps the specificity of .marquee-track so the reduced-motion rules below still win. */
+@keyframes marquee-ltr {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee-track:where([dir="ltr"] *) {
+  animation-name: marquee-ltr;
+}
 .marquee:hover .marquee-track,
 .marquee:focus-within .marquee-track,
 .marquee-paused .marquee-track {

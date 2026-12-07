@@ -1,12 +1,14 @@
 import { Check } from "lucide-react";
 
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
+/** Step names in Hebrew; show them with t(). */
 export const CHECKOUT_STEPS = ["פרטים", "משלוח", "תשלום"] as const;
 
 export function CheckoutStepper({ current, onSelect }: { current: number; onSelect: (step: number) => void }) {
   return (
-    <ol className="flex items-center gap-2" aria-label="שלבי ההזמנה">
+    <ol className="flex items-center gap-2" aria-label={t("שלבי ההזמנה")}>
       {CHECKOUT_STEPS.map((label, i) => {
         const done = i < current;
         const active = i === current;
@@ -29,7 +31,7 @@ export function CheckoutStepper({ current, onSelect }: { current: number; onSele
               >
                 {done ? <Check className="size-4" aria-hidden="true" /> : i + 1}
               </span>
-              <span className={cn("text-sm font-semibold sm:text-base", active ? "text-foreground" : "text-muted-foreground")}>{label}</span>
+              <span className={cn("text-sm font-semibold sm:text-base", active ? "text-foreground" : "text-muted-foreground")}>{t(label)}</span>
             </button>
             {i < CHECKOUT_STEPS.length - 1 && <span className={cn("h-0.5 flex-1 rounded-full", done ? "bg-primary" : "bg-border")} aria-hidden="true" />}
           </li>

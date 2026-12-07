@@ -3,11 +3,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { InfoPage, pageHead } from "@/components/store/InfoPage";
 import { RichText } from "@/components/store/RichText";
 import { useSettings } from "@/hooks/use-settings";
+import { isEnglish, t } from "@/lib/i18n";
 import { COMPANY_NUMBER } from "@/lib/settings-defaults";
 import type { StoreSettings } from "@/types/settings";
 
 export const Route = createFileRoute("/privacy")({
-  head: () => pageHead("מדיניות פרטיות", "איזה מידע אנחנו אוספים באתר מלטון, למה, עם מי הוא משותף ואיך אפשר לעיין בו או למחוק אותו."),
+  head: () => pageHead(t("מדיניות פרטיות"), t("איזה מידע אנחנו אוספים באתר מלטון, למה, עם מי הוא משותף ואיך אפשר לעיין בו או למחוק אותו.")),
   component: PrivacyPage,
 });
 
@@ -62,11 +63,69 @@ function privacyText(s: StoreSettings): string {
 - אנו עשויים לעדכן מדיניות זו מעת לעת. הנוסח העדכני מפורסם תמיד בעמוד זה.`;
 }
 
+/** English version of privacyText (same structure). The Hebrew version is the binding one. */
+function privacyTextEn(s: StoreSettings): string {
+  return `## Who we are
+- The website is operated by ${t(s.legalName)}, Company No. ${COMPANY_NUMBER}, ${t(s.address)}, ${t(s.city)} ("Melton"). Melton is responsible for the information collected on the website.
+- For any privacy question: ${s.email} or ${s.phone}.
+
+## What information we collect
+- Details you provide in an order, a quote request or the contact form: name, phone, email, company name and business/company number, delivery address and notes.
+- Order details: the products, amounts, delivery method and order status.
+- When signing in to your account with Google: your name, email address and Google account ID. We do not receive your password.
+- Details you save in your account: phone, company, company number and delivery addresses.
+- Basic technical information needed to operate and secure the website, such as IP address and server logs.
+- Credit card details do not reach us and are not stored on the website. Payment is made on the payment processor's secure page.
+- You are not required to provide information, but without the required details we cannot handle your order or inquiry.
+
+## Why we use the information
+- Handling orders: confirmation, delivery scheduling, shipping, invoicing and customer service.
+- Responding to quote requests and inquiries.
+- Operating your account: order history, reordering and automatic filling of details.
+- Securing the website, preventing fraud and complying with legal obligations (for example, keeping accounting records).
+- We do not send marketing mail without explicit consent, and we do not sell personal information.
+
+## Who we share information with
+- SUMIT, the payment processing and accounting company – to process payment and issue invoices.
+- Cloudflare – hosting of the website and database.
+- Google – sign-in to your account (only if you chose it) and sending email updates.
+- Our drivers and carriers – name, phone and address for delivery purposes only.
+- Authorities, when required by law.
+- Some service providers store information on servers outside Israel, in accordance with the Privacy Protection Regulations.
+
+## Cookies and browser storage
+- The website uses only the cookies and storage needed for it to work: the shopping cart, signing in to your account, language and accessibility settings.
+- We do not use advertising cookies or third-party tracking tools.
+
+## Information security
+- The website is encrypted (HTTPS), access to the admin panel is restricted to authorized employees only, and access to information is given only to those who need it for their work.
+- No system is completely immune. If we become aware of a security incident, we will act in accordance with the law.
+
+## Data retention
+- Order details and accounting records are kept for as long as required by law (usually 7 years).
+- Account details are kept for as long as the account is active, or until you ask us to delete them.
+
+## Your rights
+- To review the information stored about you, and to ask us to correct or delete it, subject to legal retention obligations.
+- To sign out of your account and ask for it to be closed at any time.
+- Requests: ${s.email} or ${s.phone}. We will reply within 30 days.
+
+## Updates
+- We may update this policy from time to time. The current version is always published on this page.`;
+}
+
 function PrivacyPage() {
   const s = useSettings();
   return (
-    <InfoPage title="מדיניות פרטיות" intro="איך אנחנו שומרים על המידע שלכם.">
-      <RichText text={privacyText(s)} />
+    <InfoPage title={t("מדיניות פרטיות")} intro={t("איך אנחנו שומרים על המידע שלכם.")}>
+      {isEnglish() ? (
+        <>
+          <p className="rounded-md border border-border bg-muted p-3 text-sm">{t("תרגום לנוחות בלבד. הנוסח המחייב הוא הנוסח בעברית.")}</p>
+          <RichText text={privacyTextEn(s)} />
+        </>
+      ) : (
+        <RichText text={privacyText(s)} />
+      )}
     </InfoPage>
   );
 }

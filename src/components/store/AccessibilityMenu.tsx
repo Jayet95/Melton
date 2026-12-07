@@ -3,6 +3,7 @@ import { Contrast, Eye, Link2, MousePointer2, Pause, RotateCcw, Type, ZoomIn, Zo
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { dir, isEnglish, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const KEY = "melton-a11y";
@@ -92,35 +93,38 @@ export function AccessibilityMenu() {
       <DialogTrigger asChild>
         <button
           type="button"
-          aria-label="תפריט נגישות"
-          className="fixed bottom-[calc(1rem+var(--sticky-bar-h,0px))] left-4 z-40 grid size-14 place-items-center rounded-full bg-secondary text-secondary-foreground shadow-raised transition-transform hover:scale-105"
+          aria-label={t("תפריט נגישות")}
+          className="fixed bottom-[calc(1rem+var(--sticky-bar-h,0px))] end-4 z-40 grid size-14 place-items-center rounded-full bg-secondary text-secondary-foreground shadow-raised transition-transform hover:scale-105"
         >
           <AccessibilityIcon className="size-8" />
         </button>
       </DialogTrigger>
       <DialogContent
-        dir="rtl"
-        className="bottom-[calc(5.5rem+var(--sticky-bar-h,0px))] left-4 top-auto max-h-[80vh] w-[calc(100%-2rem)] max-w-sm translate-x-0 translate-y-0 overflow-y-auto"
+        dir={dir()}
+        className={cn(
+          "bottom-[calc(5.5rem+var(--sticky-bar-h,0px))] top-auto max-h-[80vh] w-[calc(100%-2rem)] max-w-sm translate-x-0 translate-y-0 overflow-y-auto",
+          isEnglish() ? "left-auto right-4" : "left-4",
+        )}
       >
-        <DialogTitle>תפריט נגישות</DialogTitle>
-        <DialogDescription>ההגדרות נשמרות בדפדפן זה.</DialogDescription>
+        <DialogTitle>{t("תפריט נגישות")}</DialogTitle>
+        <DialogDescription>{t("ההגדרות נשמרות בדפדפן זה.")}</DialogDescription>
         <div className="grid grid-cols-2 gap-2">
-          <Option onClick={() => scale(0.1)} icon={<ZoomIn className="size-5" aria-hidden="true" />}>הגדלת טקסט</Option>
-          <Option onClick={() => scale(-0.1)} icon={<ZoomOut className="size-5" aria-hidden="true" />}>הקטנת טקסט</Option>
-          <Option pressed={prefs.toggles.contrast} onClick={() => toggle("contrast")} icon={<Contrast className="size-5" aria-hidden="true" />}>ניגודיות גבוהה</Option>
-          <Option pressed={prefs.toggles.grayscale} onClick={() => toggle("grayscale")} icon={<Eye className="size-5" aria-hidden="true" />}>גווני אפור</Option>
-          <Option pressed={prefs.toggles.links} onClick={() => toggle("links")} icon={<Link2 className="size-5" aria-hidden="true" />}>הדגשת קישורים</Option>
-          <Option pressed={prefs.toggles.readableFont} onClick={() => toggle("readableFont")} icon={<Type className="size-5" aria-hidden="true" />}>גופן קריא</Option>
-          <Option pressed={prefs.toggles.noMotion} onClick={() => toggle("noMotion")} icon={<Pause className="size-5" aria-hidden="true" />}>עצירת אנימציות</Option>
-          <Option pressed={prefs.toggles.bigCursor} onClick={() => toggle("bigCursor")} icon={<MousePointer2 className="size-5" aria-hidden="true" />}>סמן גדול</Option>
+          <Option onClick={() => scale(0.1)} icon={<ZoomIn className="size-5" aria-hidden="true" />}>{t("הגדלת טקסט")}</Option>
+          <Option onClick={() => scale(-0.1)} icon={<ZoomOut className="size-5" aria-hidden="true" />}>{t("הקטנת טקסט")}</Option>
+          <Option pressed={prefs.toggles.contrast} onClick={() => toggle("contrast")} icon={<Contrast className="size-5" aria-hidden="true" />}>{t("ניגודיות גבוהה")}</Option>
+          <Option pressed={prefs.toggles.grayscale} onClick={() => toggle("grayscale")} icon={<Eye className="size-5" aria-hidden="true" />}>{t("גווני אפור")}</Option>
+          <Option pressed={prefs.toggles.links} onClick={() => toggle("links")} icon={<Link2 className="size-5" aria-hidden="true" />}>{t("הדגשת קישורים")}</Option>
+          <Option pressed={prefs.toggles.readableFont} onClick={() => toggle("readableFont")} icon={<Type className="size-5" aria-hidden="true" />}>{t("גופן קריא")}</Option>
+          <Option pressed={prefs.toggles.noMotion} onClick={() => toggle("noMotion")} icon={<Pause className="size-5" aria-hidden="true" />}>{t("עצירת אנימציות")}</Option>
+          <Option pressed={prefs.toggles.bigCursor} onClick={() => toggle("bigCursor")} icon={<MousePointer2 className="size-5" aria-hidden="true" />}>{t("סמן גדול")}</Option>
         </div>
-        <p className="text-sm text-muted-foreground" aria-live="polite">גודל טקסט: {Math.round(prefs.fontScale * 100)}%</p>
+        <p className="text-sm text-muted-foreground" aria-live="polite">{t("גודל טקסט: {n}%", { n: Math.round(prefs.fontScale * 100) })}</p>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button type="button" onClick={() => update(DEFAULTS)} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border px-3 text-sm font-semibold hover:bg-muted">
-            <RotateCcw className="size-4" aria-hidden="true" /> איפוס הגדרות
+            <RotateCcw className="size-4" aria-hidden="true" /> {t("איפוס הגדרות")}
           </button>
           <Link to="/accessibility" onClick={() => setOpen(false)} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline">
-            הצהרת נגישות
+            {t("הצהרת נגישות")}
           </Link>
         </div>
       </DialogContent>

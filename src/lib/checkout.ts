@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { NO_DELIVERY_DATES } from "@/lib/holidays";
+import { t } from "@/lib/i18n";
 import type { DeliveryQuote, DeliveryZone, Unloading } from "@/types/delivery";
 
 /** Strip spaces and dashes: "050-123 4567" → "0501234567". */
@@ -25,16 +26,19 @@ export function maskPhone(phone: string): string {
   return `${p.slice(0, 3)}-***${p.slice(-4)}`;
 }
 
+// Messages are functions so they're translated when validation runs, not when the module loads.
+const msg = (he: string) => ({ error: () => t(he) });
+
 export const customerSchema = z.object({
-  name: z.string().trim().min(2, "נא למלא שם מלא").max(100, "השם ארוך מדי"),
-  phone: z.string().trim().refine(isIsraeliMobile, "מספר נייד לא תקין (לדוגמה 050-1234567)"),
-  email: z.string().trim().email("כתובת אימייל לא תקינה").max(255),
+  name: z.string().trim().min(2, msg("נא למלא שם מלא")).max(100, msg("השם ארוך מדי")),
+  phone: z.string().trim().refine(isIsraeliMobile, msg("מספר נייד לא תקין (לדוגמה 050-1234567)")),
+  email: z.string().trim().email(msg("כתובת אימייל לא תקינה")).max(255),
   taxId: z
     .string()
     .trim()
-    .refine((v) => v === "" || /^\d{9}$/.test(v), "ח.פ / ת.ז צריך להכיל 9 ספרות")
+    .refine((v) => v === "" || /^\d{9}$/.test(v), msg("ח.פ / ת.ז צריך להכיל 9 ספרות"))
     .default(""),
-  company: z.string().trim().max(100, "שם החברה ארוך מדי").default(""),
+  company: z.string().trim().max(100, msg("שם החברה ארוך מדי")).default(""),
 });
 
 export type CustomerDetails = z.infer<typeof customerSchema>;

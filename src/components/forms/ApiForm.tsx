@@ -5,6 +5,7 @@ import { useCallback, useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/api";
 import { isIsraeliMobile } from "@/lib/checkout";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import { Turnstile } from "./Turnstile";
@@ -51,9 +52,9 @@ export function ApiForm({
     const next: Record<string, string> = {};
     for (const f of fields) {
       const v = (values[f.name] ?? "").trim();
-      if (f.required && !v) next[f.name] = `נא למלא ${f.label.replace(/\s*\(.*\)$/, "")}`;
-      else if (v && f.type === "tel" && !isIsraeliMobile(v) && !/^0\d{1,2}-?\d{7}$/.test(v.replace(/\s/g, ""))) next[f.name] = "מספר טלפון לא תקין";
-      else if (v && f.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) next[f.name] = "כתובת אימייל לא תקינה";
+      if (f.required && !v) next[f.name] = t("נא למלא {field}", { field: f.label.replace(/\s*\(.*\)$/, "") });
+      else if (v && f.type === "tel" && !isIsraeliMobile(v) && !/^0\d{1,2}-?\d{7}$/.test(v.replace(/\s/g, ""))) next[f.name] = t("מספר טלפון לא תקין");
+      else if (v && f.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) next[f.name] = t("כתובת אימייל לא תקינה");
     }
     setErrors(next);
     const first = fields.find((f) => next[f.name]);
@@ -84,8 +85,8 @@ export function ApiForm({
   return (
     <form onSubmit={submit} noValidate className="space-y-4 rounded-lg border border-border bg-card p-5 shadow-card sm:p-6">
       <p className="text-sm text-muted-foreground">
-        שדות המסומנים ב־<span aria-hidden="true">*</span>
-        <span className="sr-only">כוכבית</span> הם חובה.
+        {t("שדות המסומנים ב־")}<span aria-hidden="true">*</span>
+        <span className="sr-only">{t("כוכבית")}</span> {t("הם חובה.")}
       </p>
       {fields.map((f) => {
         const id = idFor(f.name);
@@ -135,7 +136,7 @@ export function ApiForm({
       <Turnstile onToken={onToken} />
       {send.isError && (
         <p role="alert" className="text-sm font-semibold text-destructive">
-          השליחה נכשלה: {errorMessage(send.error)}. נסו שוב או התקשרו אלינו.
+          {t("השליחה נכשלה: {error}. נסו שוב או התקשרו אלינו.", { error: t(errorMessage(send.error)) })}
         </p>
       )}
       <Button type="submit" size="lg" className="w-full font-bold" disabled={send.isPending}>

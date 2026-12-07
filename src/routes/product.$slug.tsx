@@ -13,6 +13,7 @@ import { categoriesQuery, productQuery, relatedQuery } from "@/lib/queries";
 import { SALE_UNIT_LABELS } from "@/types/catalog";
 import { useCart } from "@/lib/cart";
 import { formatILS } from "@/lib/format";
+import { localDescription, localName, t } from "@/lib/i18n";
 import { productJsonLd } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
@@ -21,13 +22,13 @@ export const Route = createFileRoute("/product/$slug")({
     const product = await context.queryClient.ensureQueryData(productQuery(params.slug));
     if (!product) throw notFound();
     void context.queryClient.prefetchQuery(relatedQuery(params.slug));
-    return { name: product.name, brand: product.brand, description: product.description, jsonLd: productJsonLd(product) };
+    return { name: localName(product), brand: product.brand, description: localDescription(product), jsonLd: productJsonLd(product) };
   },
   head: ({ loaderData }) => {
     if (!loaderData) {
-      return { meta: [{ title: "מוצר לא נמצא | מלטון" }, { name: "robots", content: "noindex" }] };
+      return { meta: [{ title: t("מוצר לא נמצא | מלטון") }, { name: "robots", content: "noindex" }] };
     }
-    const title = `${loaderData.name} – ${loaderData.brand} | מלטון חומרי בנייה`;
+    const title = t("{name} – {brand} | מלטון חומרי בנייה", { name: loaderData.name, brand: loaderData.brand });
     return {
       meta: [
         { title },
@@ -49,10 +50,10 @@ export const Route = createFileRoute("/product/$slug")({
 function ProductNotFound() {
   return (
     <div className="mx-auto max-w-xl px-4 py-24 text-center">
-      <h1 className="text-2xl font-extrabold">המוצר לא נמצא</h1>
-      <p className="mt-2 text-muted-foreground">ייתכן שהמוצר הוסר מהקטלוג.</p>
+      <h1 className="text-2xl font-extrabold">{t("המוצר לא נמצא")}</h1>
+      <p className="mt-2 text-muted-foreground">{t("ייתכן שהמוצר הוסר מהקטלוג.")}</p>
       <Button asChild className="mt-6">
-        <Link to="/catalog/{-$categorySlug}" params={{}}>לקטלוג</Link>
+        <Link to="/catalog/{-$categorySlug}" params={{}}>{t("לקטלוג")}</Link>
       </Button>
     </div>
   );
@@ -61,9 +62,9 @@ function ProductNotFound() {
 function ProductError() {
   return (
     <div className="mx-auto max-w-xl px-4 py-24 text-center">
-      <h1 className="text-2xl font-extrabold">לא הצלחנו לטעון את המוצר</h1>
+      <h1 className="text-2xl font-extrabold">{t("לא הצלחנו לטעון את המוצר")}</h1>
       <Button asChild className="mt-6">
-        <Link to="/">לדף הבית</Link>
+        <Link to="/">{t("לדף הבית")}</Link>
       </Button>
     </div>
   );
@@ -103,26 +104,28 @@ function ProductView({ slug }: { slug: string }) {
   const onRequest = product.price <= 0;
   const mainImage = product.images[activeImage] ?? product.images[0];
   const add = () => addItem(product, qty);
+  const name = localName(product);
+  const unitLabel = t(product.unitLabel);
 
   const specRows: [string, string][] = [
-    ["מותג", product.brand],
-    ["מק״ט", product.sku],
-    ["יחידת מכירה", `${SALE_UNIT_LABELS[product.saleUnit]} – ${product.unitLabel}`],
-    ["משקל", product.specs.weight],
-    ["מידות", product.specs.dimensions],
-    ["תקן", product.specs.standard],
-    ["חומר", product.specs.material],
-    ["כיסוי", product.specs.coverage],
+    [t("מותג"), product.brand],
+    [t("מק״ט"), product.sku],
+    [t("יחידת מכירה"), `${t(SALE_UNIT_LABELS[product.saleUnit])} – ${unitLabel}`],
+    [t("משקל"), product.specs.weight],
+    [t("מידות"), product.specs.dimensions],
+    [t("תקן"), product.specs.standard],
+    [t("חומר"), product.specs.material],
+    [t("כיסוי"), product.specs.coverage],
   ];
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-28 pt-6 sm:pt-8 lg:pb-8">
       <Breadcrumbs
         items={[
-          { label: "דף הבית", link: { to: "/" } },
-          { label: "קטלוג", link: { to: "/catalog/{-$categorySlug}", params: {} } },
-          ...(category ? [{ label: category.name, link: { to: "/catalog/{-$categorySlug}" as const, params: { categorySlug: category.slug } } }] : []),
-          { label: product.name },
+          { label: t("דף הבית"), link: { to: "/" } },
+          { label: t("קטלוג"), link: { to: "/catalog/{-$categorySlug}", params: {} } },
+          ...(category ? [{ label: t(category.name), link: { to: "/catalog/{-$categorySlug}" as const, params: { categorySlug: category.slug } } }] : []),
+          { label: name },
         ]}
       />
 
@@ -133,7 +136,7 @@ function ProductView({ slug }: { slug: string }) {
             {mainImage && (
               <img
                 src={mainImage}
-                alt={`${product.name} – ${product.brand}`}
+                alt={`${name} – ${product.brand}`}
                 width={720}
                 height={720}
                 fetchPriority="high"
@@ -142,13 +145,13 @@ function ProductView({ slug }: { slug: string }) {
             )}
           </div>
           {product.images.length > 1 && (
-            <div className="mt-3 flex gap-3" role="group" aria-label="תמונות המוצר">
+            <div className="mt-3 flex gap-3" role="group" aria-label={t("תמונות המוצר")}>
               {product.images.map((img, i) => (
                 <button
                   key={img}
                   type="button"
                   onClick={() => setActiveImage(i)}
-                  aria-label={`הצגת תמונה ${i + 1}`}
+                  aria-label={t("הצגת תמונה {n}", { n: i + 1 })}
                   aria-pressed={i === activeImage}
                   className={cn(
                     "size-20 overflow-hidden rounded-md border-2 bg-muted transition-colors",
@@ -168,17 +171,17 @@ function ProductView({ slug }: { slug: string }) {
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <span className="text-sm font-bold uppercase tracking-wide text-muted-foreground">{product.brand}</span>
               <span className="text-muted-foreground" aria-hidden="true">·</span>
-              <span className="text-sm text-muted-foreground">מק״ט {product.sku}</span>
+              <span className="text-sm text-muted-foreground">{t("מק״ט")} {product.sku}</span>
             </div>
-            <h1 className="text-3xl font-extrabold leading-tight text-foreground sm:text-4xl">{product.name}</h1>
-            <p className="mt-3 text-muted-foreground">{product.description}</p>
+            <h1 className="text-3xl font-extrabold leading-tight text-foreground sm:text-4xl">{name}</h1>
+            <p className="mt-3 text-muted-foreground">{localDescription(product)}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <StockBadge status={product.stock} />
             {product.israeliStandard && (
               <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-xs font-semibold">
-                <BadgeCheck className="size-3.5 text-success" aria-hidden="true" /> עומד בתקן ישראלי
+                <BadgeCheck className="size-3.5 text-success" aria-hidden="true" /> {t("עומד בתקן ישראלי")}
               </span>
             )}
           </div>
@@ -186,11 +189,11 @@ function ProductView({ slug }: { slug: string }) {
           <div className="rounded-lg border border-border bg-card p-5 shadow-card">
             {onRequest ? (
               <>
-                <p className="text-3xl font-extrabold text-foreground">מחיר לפי הצעה</p>
-                <p className="mt-1 text-sm text-muted-foreground">{product.unitLabel} · השאירו פרטים ונחזור אליכם עם מחיר, או התקשרו אלינו.</p>
+                <p className="text-3xl font-extrabold text-foreground">{t("מחיר לפי הצעה")}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{unitLabel} · {t("השאירו פרטים ונחזור אליכם עם מחיר, או התקשרו אלינו.")}</p>
                 <Button asChild size="lg" className="mt-5 w-full font-bold">
                   <Link to="/quote" search={{ item: product.name }}>
-                    <FileText aria-hidden="true" /> בקשת הצעת מחיר
+                    <FileText aria-hidden="true" /> {t("בקשת הצעת מחיר")}
                   </Link>
                 </Button>
               </>
@@ -198,33 +201,33 @@ function ProductView({ slug }: { slug: string }) {
             <>
             <p className="flex flex-wrap items-baseline gap-x-2">
               <span className="text-4xl font-extrabold tabular-nums text-foreground">{formatILS(product.price)}</span>
-              <span className="text-base text-muted-foreground">/ {product.unitLabel}</span>
+              <span className="text-base text-muted-foreground">/ {unitLabel}</span>
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
               {product.oldPrice && (
                 <>
                   <s className="tabular-nums">{formatILS(product.oldPrice)}</s>{" "}
-                  <span className="me-2 font-bold text-primary">חסכון של {formatILS(product.oldPrice - product.price)}</span>
+                  <span className="me-2 font-bold text-primary">{t("חסכון של {amount}", { amount: formatILS(product.oldPrice - product.price) })}</span>
                 </>
               )}
-              כולל מע״מ
+              {t("כולל מע״מ")}
             </p>
             <div className="mt-5 hidden gap-3 lg:flex">
-              <QuantityStepper value={qty} onChange={setQty} label={`כמות עבור ${product.name}`} disabled={soldOut} />
+              <QuantityStepper value={qty} onChange={setQty} label={t("כמות עבור {name}", { name })} disabled={soldOut} />
               <Button size="lg" className="flex-1 font-bold" onClick={add} disabled={soldOut}>
                 <ShoppingCart aria-hidden="true" />
-                {soldOut ? "אזל מהמלאי" : "הוספה לעגלה"}
+                {soldOut ? t("אזל מהמלאי") : t("הוספה לעגלה")}
               </Button>
             </div>
             </>
             )}
             <ul className="mt-5 grid gap-2 border-t border-border pt-4 text-sm sm:grid-cols-2">
               <li className="flex items-center gap-2">
-                <Truck className="size-4 text-primary" aria-hidden="true" /> משלוח עם מנוף עד האתר
+                <Truck className="size-4 text-primary" aria-hidden="true" /> {t("משלוח עם מנוף עד האתר")}
               </li>
               <li className={cn("flex items-center gap-2", !product.pickup && "text-muted-foreground line-through")}>
                 <Warehouse className="size-4 text-primary" aria-hidden="true" />
-                {product.pickup ? "זמין לאיסוף עצמי" : "לא זמין לאיסוף עצמי"}
+                {product.pickup ? t("זמין לאיסוף עצמי") : t("לא זמין לאיסוף עצמי")}
               </li>
             </ul>
           </div>
@@ -234,7 +237,7 @@ function ProductView({ slug }: { slug: string }) {
           )}
 
           <section aria-labelledby="specs-title">
-            <h2 id="specs-title" className="mb-3 text-lg font-bold">מפרט טכני</h2>
+            <h2 id="specs-title" className="mb-3 text-lg font-bold">{t("מפרט טכני")}</h2>
             <table className="w-full overflow-hidden rounded-lg border border-border bg-card text-sm">
               <tbody>
                 {specRows.map(([k, v]) => (
@@ -253,9 +256,9 @@ function ProductView({ slug }: { slug: string }) {
 
       {related.length > 0 && (
         <section className="mt-14" aria-labelledby="related-title">
-          <h2 id="related-title" className="text-2xl font-extrabold">מוצרים משלימים</h2>
-          <p className="mt-1 text-muted-foreground">מה עוד כדאי להזמין יחד</p>
-          <ProductRail products={related} label="מוצרים משלימים" />
+          <h2 id="related-title" className="text-2xl font-extrabold">{t("מוצרים משלימים")}</h2>
+          <p className="mt-1 text-muted-foreground">{t("מה עוד כדאי להזמין יחד")}</p>
+          <ProductRail products={related} label={t("מוצרים משלימים")} />
         </section>
       )}
 
@@ -264,7 +267,7 @@ function ProductView({ slug }: { slug: string }) {
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 p-3 shadow-raised backdrop-blur lg:hidden">
           <Button asChild className="h-11 w-full font-bold">
             <Link to="/quote" search={{ item: product.name }}>
-              <FileText aria-hidden="true" /> בקשת הצעת מחיר
+              <FileText aria-hidden="true" /> {t("בקשת הצעת מחיר")}
             </Link>
           </Button>
         </div>
@@ -273,12 +276,12 @@ function ProductView({ slug }: { slug: string }) {
         <div className="mx-auto flex max-w-7xl items-center gap-3">
           <div className="min-w-0 shrink">
             <p className="text-lg font-extrabold leading-tight tabular-nums">{formatILS(product.price * qty)}</p>
-            <p className="truncate text-xs text-muted-foreground">כולל מע״מ</p>
+            <p className="truncate text-xs text-muted-foreground">{t("כולל מע״מ")}</p>
           </div>
-          <QuantityStepper value={qty} onChange={setQty} size="sm" label={`כמות עבור ${product.name}`} disabled={soldOut} className="shrink-0" />
+          <QuantityStepper value={qty} onChange={setQty} size="sm" label={t("כמות עבור {name}", { name })} disabled={soldOut} className="shrink-0" />
           <Button className="h-10 flex-1 font-bold" onClick={add} disabled={soldOut}>
             <ShoppingCart aria-hidden="true" />
-            {soldOut ? "אזל" : "הוספה לעגלה"}
+            {soldOut ? t("אזל") : t("הוספה לעגלה")}
           </Button>
         </div>
       </div>

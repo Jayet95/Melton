@@ -23,6 +23,8 @@ export const Route = createFileRoute("/admin/products/$id")({
 /** Form state: prices as typed in shekels, numbers as strings while typing. */
 interface FormState {
   name: string;
+  nameEn: string;
+  descriptionEn: string;
   sku: string;
   brand: string;
   categoryId: string;
@@ -69,6 +71,8 @@ const slugFrom = (sku: string) =>
 function toForm(p: AdminProduct): FormState {
   return {
     name: p.name,
+    nameEn: p.nameEn ?? "",
+    descriptionEn: p.descriptionEn ?? "",
     sku: p.sku,
     brand: p.brand,
     categoryId: p.categoryId,
@@ -95,7 +99,7 @@ function toForm(p: AdminProduct): FormState {
 }
 
 const EMPTY: FormState = {
-  name: "", sku: "", brand: "", categoryId: "", subcategoryId: "", price: "", priceOnRequest: false, salePrice: "", contractorPrice: "",
+  name: "", nameEn: "", descriptionEn: "", sku: "", brand: "", categoryId: "", subcategoryId: "", price: "", priceOnRequest: false, salePrice: "", contractorPrice: "",
   unit: "unit", unitLabel: "יחידה", minQty: "1", step: "1", stockQty: "0", lowStockThreshold: "0", allowBackorder: true,
   weightKg: "0", requiresCrane: false, pickup: true, description: "", images: "", seoSlug: "", status: "active",
 };
@@ -196,6 +200,8 @@ function ProductEditor() {
     const next: AdminProduct = {
       ...base,
       name: form.name.trim(),
+      nameEn: form.nameEn.trim(),
+      descriptionEn: form.descriptionEn.trim(),
       sku: form.sku.trim(),
       brand: form.brand.trim(),
       categoryId: form.categoryId,
@@ -284,6 +290,12 @@ function ProductEditor() {
               </Field>
               <Field label="תיאור" name="description" hint="שורה ריקה מפרידה בין פסקאות" className="sm:col-span-2">
                 {(p) => <textarea {...p} rows={5} value={form.description} onChange={(e) => set("description", e.target.value)} disabled={ro} className={cn(adminInput, "h-auto py-2")} />}
+              </Field>
+              <Field label="שם באנגלית" name="nameEn" hint="לאתר באנגלית. בלי שם באנגלית יוצג השם בעברית." className="sm:col-span-2">
+                {(p) => <input {...p} dir="ltr" value={form.nameEn} onChange={(e) => set("nameEn", e.target.value)} disabled={ro} className={adminInput} />}
+              </Field>
+              <Field label="תיאור באנגלית" name="descriptionEn" className="sm:col-span-2">
+                {(p) => <textarea {...p} dir="ltr" rows={3} value={form.descriptionEn} onChange={(e) => set("descriptionEn", e.target.value)} disabled={ro} className={cn(adminInput, "h-auto py-2")} />}
               </Field>
               <Field label="קישורי תמונות" name="images" hint="קישור אחד בכל שורה. בלי תמונה תוצג תמונה כללית." className="sm:col-span-2">
                 {(p) => <textarea {...p} dir="ltr" rows={3} value={form.images} onChange={(e) => set("images", e.target.value)} disabled={ro} placeholder="https://…" className={cn(adminInput, "h-auto py-2")} />}

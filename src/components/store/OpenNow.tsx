@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import { useSettings } from "@/hooks/use-settings";
 import { isOpenNow } from "@/lib/hours";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** "פתוח עכשיו" / "סגור עכשיו" by Israel time. Rendered after hydration (depends on the clock). */
@@ -19,7 +20,7 @@ export function OpenNow({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-1.5 font-semibold", className)}>
       <span className={cn("size-2 rounded-full", open ? "bg-success" : "bg-destructive")} aria-hidden="true" />
-      {open ? "פתוח עכשיו" : "סגור עכשיו"}
+      {open ? t("פתוח עכשיו") : t("סגור עכשיו")}
     </span>
   );
 }

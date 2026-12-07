@@ -5,6 +5,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useQuery } from "@tanstack/react-query";
 
+import { dir, t } from "@/lib/i18n";
 import { citiesQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -27,15 +28,15 @@ export function CitySelect({ id, value, onChange, invalid }: { id: string; value
             !value && "text-muted-foreground",
           )}
         >
-          {value || "בחרו עיר"}
+          {value || t("בחרו עיר")}
           <ChevronsUpDown className="size-4 opacity-60" aria-hidden="true" />
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
-        <Command dir="rtl">
-          <CommandInput placeholder="חיפוש עיר…" />
+        <Command dir={dir()}>
+          <CommandInput placeholder={t("חיפוש עיר…")} />
           <CommandList className="max-h-72">
-            <CommandEmpty>לא מצאנו את העיר. צרו קשר לתיאום משלוח.</CommandEmpty>
+            <CommandEmpty>{t("לא מצאנו את העיר. צרו קשר לתיאום משלוח.")}</CommandEmpty>
             {groups.map((zone) => (
               <CommandGroup key={zone.zoneId} heading={zone.zoneName}>
                 {zone.cities.map((city) => (

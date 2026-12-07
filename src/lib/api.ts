@@ -16,6 +16,8 @@ import type { CreateOrderInput, CreateOrderResult, Order, OrderCustomer, OrderFu
 import type { CreatePaymentRequestInput, ManualPaymentMethod, PaymentRequest, PaymentRequestStatus, PublicPaymentRequest } from "@/types/payment-request";
 import type { StoreSettings } from "@/types/settings";
 
+import { t } from "./i18n";
+
 const API_URL = (import.meta.env["VITE_API_URL"] as string | undefined)?.replace(/\/$/, "") ?? "";
 export const IS_MOCK = API_URL === "";
 
@@ -192,6 +194,7 @@ export const api = {
   },
 };
 
+/** User-facing error text in the current language (server messages arrive in Hebrew). */
 export function errorMessage(e: unknown): string {
-  return e instanceof Error ? e.message : "משהו השתבש";
+  return e instanceof Error ? t(e.message) : t("משהו השתבש");
 }

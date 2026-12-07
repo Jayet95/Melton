@@ -1,6 +1,7 @@
 import { Minus, Plus } from "lucide-react";
 
 import { MAX_QTY } from "@/lib/cart";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 interface QuantityStepperProps {
@@ -24,7 +25,7 @@ export function QuantityStepper({ value, onChange, label, size = "md", disabled,
       aria-label={label}
       className={cn("inline-flex items-center rounded-md border border-input bg-card", disabled && "opacity-60", className)}
     >
-      <button type="button" className={cn(btn, "rounded-s-md")} onClick={() => set(value + 1)} disabled={disabled || value >= MAX_QTY} aria-label="הגדלת כמות">
+      <button type="button" className={cn(btn, "rounded-s-md")} onClick={() => set(value + 1)} disabled={disabled || value >= MAX_QTY} aria-label={t("הגדלת כמות")}>
         <Plus className="size-4" />
       </button>
       <input
@@ -34,14 +35,14 @@ export function QuantityStepper({ value, onChange, label, size = "md", disabled,
         max={MAX_QTY}
         value={value}
         disabled={disabled}
-        aria-label="כמות"
+        aria-label={t("כמות")}
         onChange={(e) => set(Number(e.target.value))}
         className={cn(
           "h-full w-12 border-x border-input bg-transparent text-center font-semibold tabular-nums [appearance:textfield] focus:outline-hidden [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
           size === "sm" ? "h-11 text-sm" : "h-11",
         )}
       />
-      <button type="button" className={cn(btn, "rounded-e-md")} onClick={() => set(value - 1)} disabled={disabled || value <= 1} aria-label="הקטנת כמות">
+      <button type="button" className={cn(btn, "rounded-e-md")} onClick={() => set(value - 1)} disabled={disabled || value <= 1} aria-label={t("הקטנת כמות")}>
         <Minus className="size-4" />
       </button>
     </div>

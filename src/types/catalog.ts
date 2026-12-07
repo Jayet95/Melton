@@ -56,6 +56,9 @@ export interface Category {
 export interface Product {
   slug: string;
   name: string;
+  /** English name / description for the English site (optional). */
+  nameEn?: string;
+  descriptionEn?: string;
   brand: string;
   sku: string;
   category: string;

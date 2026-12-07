@@ -2,6 +2,7 @@ import { format } from "date-fns";
 import { Check, Phone } from "lucide-react";
 
 import { formatPhone } from "@/lib/checkout";
+import { dateLocale, isEnglish, t } from "@/lib/i18n";
 import { trackingSteps } from "@/lib/order-status";
 import type { Order, OrderStatus } from "@/types/order";
 import { cn } from "@/lib/utils";
@@ -22,7 +23,7 @@ export function OrderTimeline({ order }: { order: TimelineOrder }) {
   const finished = currentIndex === steps.length - 1;
 
   return (
-    <ol className="relative" aria-label="סטטוס ההזמנה">
+    <ol className="relative" aria-label={t("סטטוס ההזמנה")}>
       {steps.map((step, i) => {
         const done = i < currentIndex || (finished && i === currentIndex);
         const current = i === currentIndex && !finished;
@@ -51,21 +52,21 @@ export function OrderTimeline({ order }: { order: TimelineOrder }) {
             </span>
             <div className="min-w-0 pt-1.5">
               <p className={cn("font-bold", !done && !current && "text-muted-foreground")}>
-                {step.label}
-                {current && <span className="sr-only"> (שלב נוכחי)</span>}
+                {t(step.label)}
+                {current && <span className="sr-only"> {t("(שלב נוכחי)")}</span>}
               </p>
-              {at && <p className="text-sm text-muted-foreground tabular-nums">{format(new Date(at), "dd.MM.yyyy · HH:mm")}</p>}
+              {at && <p className="text-sm text-muted-foreground tabular-nums">{format(new Date(at), isEnglish() ? "MMM d, yyyy · h:mm a" : "dd.MM.yyyy · HH:mm", { locale: dateLocale() })}</p>}
               {showDriver && order.driver && (
                 <div className="mt-2 flex flex-wrap items-center gap-3 rounded-md bg-muted px-3 py-2 text-sm">
                   <span>
-                    הנהג: <span className="font-bold">{order.driver.name}</span>
+                    {t("הנהג:")} <span className="font-bold">{order.driver.name}</span>
                   </span>
                   <a
                     href={`tel:${order.driver.phone}`}
                     className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-bold text-primary-foreground hover:bg-primary-strong"
-                    aria-label={`התקשרות לנהג ${order.driver.name}, ${formatPhone(order.driver.phone)}`}
+                    aria-label={t("התקשרות לנהג {name}, {phone}", { name: order.driver.name, phone: formatPhone(order.driver.phone) })}
                   >
-                    <Phone className="size-4" aria-hidden="true" /> התקשרות לנהג
+                    <Phone className="size-4" aria-hidden="true" /> {t("התקשרות לנהג")}
                   </a>
                 </div>
               )}
