@@ -7,6 +7,10 @@ import { ProductMarquee } from "@/components/store/ProductMarquee";
 import { ProductRail } from "@/components/store/ProductRail";
 import { Button } from "@/components/ui/button";
 import heroImage from "@/assets/products/hero.webp.asset.json";
+
+// Lovable's asset CDN (/__l5e/…) only exists on Lovable hosting; the Cloudflare builds
+// (modes "cloudflare" / "preview") show the dark hero background without the photo.
+const HERO_URL = ["cloudflare", "preview"].includes(import.meta.env.MODE) && heroImage.url.startsWith("/__l5e/") ? "" : heroImage.url;
 import { t } from "@/lib/i18n";
 import { featuredProductsQuery, productsQuery, saleProductsQuery } from "@/lib/queries";
 
@@ -61,7 +65,7 @@ function Index() {
       )}
       <section className="relative isolate overflow-hidden bg-concrete-deep">
         {/* Decorative: the headline carries the message. */}
-        <img src={heroImage.url} alt="" fetchPriority="high" width={1600} height={900} className="absolute inset-0 -z-10 size-full object-cover object-[30%_center]" />
+        {HERO_URL && <img src={HERO_URL} alt="" fetchPriority="high" width={1600} height={900} className="absolute inset-0 -z-10 size-full object-cover object-[30%_center]" />}
         <div className="absolute inset-0 -z-10 bg-linear-to-l ltr:bg-linear-to-r from-concrete-deep via-concrete-deep/85 to-concrete-deep/20" aria-hidden="true" />
         <div className="mx-auto max-w-7xl px-4 py-16 sm:py-24 lg:py-32">
           <div className="max-w-xl">
