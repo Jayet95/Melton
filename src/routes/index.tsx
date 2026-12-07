@@ -6,12 +6,12 @@ import { ProductCard } from "@/components/store/ProductCard";
 import { ProductMarquee } from "@/components/store/ProductMarquee";
 import { ProductRail } from "@/components/store/ProductRail";
 import { Button } from "@/components/ui/button";
-import heroImage from "@/assets/products/hero.webp.asset.json";
 
-// Lovable's asset CDN (/__l5e/…) only exists on Lovable hosting; the Cloudflare builds
-// (modes "cloudflare" / "preview") show the dark hero background without the photo.
-const HERO_URL = ["cloudflare", "preview"].includes(import.meta.env.MODE) && heroImage.url.startsWith("/__l5e/") ? "" : heroImage.url;
+// Hero photo (public/hero-melton.webp, generated in Lovable). The busy side of the photo is on
+// the right, so in Hebrew (text on the right) it is mirrored to keep the text side calm.
+const HERO_URL = "/hero-melton.webp";
 import { t } from "@/lib/i18n";
+import { SITE_ORIGIN } from "@/lib/seo";
 import { featuredProductsQuery, productsQuery, saleProductsQuery } from "@/lib/queries";
 
 /** Best sellers shown in the moving strip at the top of the home page. */
@@ -29,6 +29,8 @@ export const Route = createFileRoute("/")({
       { property: "og:description", content: t("מחירי קבלן, משלוח עם מנוף ואיסוף עצמי מהמחסן.") },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      // Explicit share image (the Cloudflare site has no hosting-side injection).
+      { property: "og:image", content: `${SITE_ORIGIN}/og-image.png` },
     ],
   }),
   component: Index,
@@ -65,7 +67,7 @@ function Index() {
       )}
       <section className="relative isolate overflow-hidden bg-concrete-deep">
         {/* Decorative: the headline carries the message. */}
-        {HERO_URL && <img src={HERO_URL} alt="" fetchPriority="high" width={1600} height={900} className="absolute inset-0 -z-10 size-full object-cover object-[30%_center]" />}
+        <img src={HERO_URL} alt="" fetchPriority="high" width={1600} height={900} className="absolute inset-0 -z-10 size-full object-cover object-[70%_center] rtl:-scale-x-100" />
         <div className="absolute inset-0 -z-10 bg-linear-to-l ltr:bg-linear-to-r from-concrete-deep via-concrete-deep/85 to-concrete-deep/20" aria-hidden="true" />
         <div className="mx-auto max-w-7xl px-4 py-16 sm:py-24 lg:py-32">
           <div className="max-w-xl">

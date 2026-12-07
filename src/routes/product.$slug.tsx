@@ -14,7 +14,7 @@ import { SALE_UNIT_LABELS } from "@/types/catalog";
 import { useCart } from "@/lib/cart";
 import { formatILS } from "@/lib/format";
 import { localDescription, localName, t } from "@/lib/i18n";
-import { productJsonLd } from "@/lib/seo";
+import { productImages, productJsonLd } from "@/lib/seo";
 import { CutToSize, cutNote, type CutRequest } from "@/components/store/CutToSize";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/product/$slug")({
     const product = await context.queryClient.ensureQueryData(productQuery(params.slug));
     if (!product) throw notFound();
     void context.queryClient.prefetchQuery(relatedQuery(params.slug));
-    return { name: localName(product), brand: product.brand, description: localDescription(product), jsonLd: productJsonLd(product) };
+    return { name: localName(product), brand: product.brand, description: localDescription(product), jsonLd: productJsonLd(product), image: productImages(product)[0] ?? "" };
   },
   head: ({ loaderData }) => {
     if (!loaderData) {
@@ -39,6 +39,7 @@ export const Route = createFileRoute("/product/$slug")({
         { property: "og:title", content: title },
         { property: "og:description", content: loaderData.description },
         { property: "og:type", content: "product" },
+        ...(loaderData.image ? [{ property: "og:image", content: loaderData.image }] : []),
         { name: "twitter:card", content: "summary_large_image" },
       ],
       // schema.org Product, so Google shows the price and availability.
