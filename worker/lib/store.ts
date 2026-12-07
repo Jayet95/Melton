@@ -1,4 +1,5 @@
 // D1 data access. Rows keep the full JSON document in `data`; indexed columns are kept in sync here.
+import type { CustomerProfile } from "@/types/account";
 import type { AdminCategory, AdminProduct, AdminUser, AuditEntry, Banner, QuoteRequest } from "@/types/admin";
 import type { DeliveryZone } from "@/types/delivery";
 import type { Order } from "@/types/order";
@@ -78,15 +79,15 @@ export class Store {
    * Inserts a new order with the next sequential number (ML-100241, …) in one atomic statement.
    * `build` receives the number and returns the order document.
    */
-  async insertOrder(build: (number: string) => Order): Promise<Order> {
+  async insertOrder(build: (number: string) => Order, customerId: string | null = null): Promise<Order> {
     for (let attempt = 0; attempt < 3; attempt++) {
       const row = await this.db.prepare("SELECT COALESCE(MAX(seq), 100240) + 1 AS next FROM orders").first<{ next: number }>();
       const seq = row?.next ?? 100241;
       const order = build(`ML-${seq}`);
       try {
         await this.db
-          .prepare("INSERT INTO orders (number, seq, token, phone, status, created_at, data) VALUES (?, ?, ?, ?, ?, ?, ?)")
-          .bind(order.number, seq, order.token, order.customer.phone, order.status, order.createdAt, JSON.stringify(order))
+          .prepare("INSERT INTO orders (number, seq, token, phone, status, created_at, data, customer_id, email) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+          .bind(order.number, seq, order.token, order.customer.phone, order.status, order.createdAt, JSON.stringify(order), customerId, order.customer.email.trim().toLowerCase() || null)
           .run();
         return order;
       } catch (e) {
@@ -95,6 +96,29 @@ export class Store {
     }
     throw new Error("unreachable");
   }
+
+  /** Orders placed while signed in, plus orders that used the customer's (Google-verified) email. */
+  listCustomerOrders = (customerId: string, email: string) =>
+    this.many<Order>("SELECT data FROM orders WHERE customer_id = ?1 OR (email IS NOT NULL AND email = ?2) ORDER BY created_at DESC LIMIT 200", customerId, email.toLowerCase());
+
+  // ---------- Customers ----------
+  getCustomer = (id: string) => this.one<CustomerProfile>("SELECT data FROM customers WHERE id = ?", id);
+  getCustomerByGoogle = (sub: string, email: string) =>
+    this.one<CustomerProfile>("SELECT data FROM customers WHERE google_sub = ?1 OR email = ?2 ORDER BY google_sub = ?1 DESC LIMIT 1", sub, email.toLowerCase());
+  putCustomer = (c: CustomerProfile, googleSub: string | null = null) =>
+    this.db
+      .prepare(
+        `INSERT INTO customers (id, email, google_sub, created_at, data) VALUES (?1, ?2, ?3, ?4, ?5)
+         ON CONFLICT(id) DO UPDATE SET email = ?2, google_sub = COALESCE(?3, customers.google_sub), data = ?5`,
+      )
+      .bind(c.id, c.email.toLowerCase(), googleSub, c.createdAt, JSON.stringify(c));
+  putSession = (tokenHash: string, customerId: string, expiresAt: string) =>
+    this.db.prepare("INSERT INTO customer_sessions (token_hash, customer_id, expires_at) VALUES (?, ?, ?)").bind(tokenHash, customerId, expiresAt);
+  async sessionCustomerId(tokenHash: string): Promise<string | null> {
+    const row = await this.db.prepare("SELECT customer_id FROM customer_sessions WHERE token_hash = ? AND expires_at > ?").bind(tokenHash, nowIso()).first<{ customer_id: string }>();
+    return row?.customer_id ?? null;
+  }
+  deleteSession = (tokenHash: string) => this.db.prepare("DELETE FROM customer_sessions WHERE token_hash = ? OR expires_at < ?").bind(tokenHash, nowIso());
 
   // ---------- Payment requests ----------
   /** Marks open requests past their expiry as expired. */

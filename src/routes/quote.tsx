@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 export const Route = createFileRoute("/quote")({
   head: () => pageHead("בקשת הצעת מחיר", "שלחו כתב כמויות וקבלו הצעת מחיר קבלנית לחומרי בנייה."),
   // ?item=<product name> comes from "price on request" products.
-  validateSearch: z.object({ item: z.string().max(200).default("").catch("") }),
+  validateSearch: z.object({ item: z.string().max(200).optional().catch(undefined) }),
   component: QuotePage,
 });
 

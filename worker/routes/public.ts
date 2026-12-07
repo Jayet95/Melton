@@ -12,6 +12,7 @@ import type { Env } from "../lib/d1";
 import { HttpError, json, newId, newToken, nowIso, readJson } from "../lib/http";
 import type { Store } from "../lib/store";
 import { notify } from "../lib/notify";
+import { currentCustomer } from "../lib/customer-auth";
 
 export interface Ctx {
   request: Request;
@@ -184,6 +185,7 @@ export async function createOrder({ store, env, request, url }: Ctx) {
   }
 
   const at = nowIso();
+  const signedIn = await currentCustomer(request, store);
   const order = await store.insertOrder((number) => ({
     number,
     token: newToken(),
@@ -196,7 +198,7 @@ export async function createOrder({ store, env, request, url }: Ctx) {
     history: [{ status: "pending_payment", at }],
     payment: { provider: "", reference: "" },
     source: "web",
-  }));
+  }), signedIn?.id ?? null);
   await notify(env, { kind: "order_created", order, origin: url.origin });
   const result: CreateOrderResult = { orderNumber: order.number, trackingToken: order.token, total: order.totals.total };
   return json(result);

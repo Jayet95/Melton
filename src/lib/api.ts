@@ -9,6 +9,7 @@
  * All money values are integers in agorot.
  */
 import type { AdminCategory, AdminMe, AdminProduct, AdminUser, AuditEntry, Banner, ProductStatus, QuoteRequest, Role } from "@/types/admin";
+import type { CustomerProfile, CustomerUpdate } from "@/types/account";
 import type { Category, Product, ProductListResult, ProductQuery } from "@/types/catalog";
 import type { DeliveryQuote, DeliveryZone, Unloading } from "@/types/delivery";
 import type { CreateOrderInput, CreateOrderResult, Order, OrderCustomer, OrderFulfilment, OrderItem, OrderStatus, PublicOrder, StartPaymentResult } from "@/types/order";
@@ -99,6 +100,15 @@ export const api = {
   findOrder: (number: string, phone: string): Promise<{ token: string } | null> => (IS_MOCK ? pub((m) => m.findOrder(number, phone)) : http("/track/lookup", { method: "POST", body: { number, phone } })),
   createQuoteRequest: (input: QuoteRequestInput): Promise<{ id: string }> => (IS_MOCK ? pub((m) => m.createQuoteRequest(input)) : http("/quotes", { method: "POST", body: input })),
   sendMessage: (input: MessageInput): Promise<{ ok: true }> => (IS_MOCK ? pub((m) => m.sendMessage(input)) : http("/messages", { method: "POST", body: input })),
+
+  // ---------- Customer account (sign in with Google; not available in mock mode) ----------
+  /** The signed-in customer, or null. */
+  getAccount: (): Promise<CustomerProfile | null> => (IS_MOCK ? Promise.resolve(null) : http("/account")),
+  updateAccount: (input: CustomerUpdate): Promise<CustomerProfile> => (IS_MOCK ? Promise.reject(new ApiError(503, "לא זמין במצב הדגמה")) : http("/account", { method: "PUT", body: input })),
+  getAccountOrders: (): Promise<PublicOrder[]> => (IS_MOCK ? Promise.resolve([]) : http("/account/orders")),
+  logout: (): Promise<void> => (IS_MOCK ? Promise.resolve() : http("/auth/logout", { method: "POST" })),
+  /** Full-page navigation target that starts "sign in with Google" and returns to `next`. */
+  googleSignInUrl: (next = "/account"): string => `${API_URL}/auth/google?next=${encodeURIComponent(next)}`,
 
   // ---------- Public payment requests ----------
   getPaymentRequest: (token: string): Promise<PublicPaymentRequest | null> => (IS_MOCK ? pub((m) => m.getPaymentRequest(token)) : http(`/pay/${encodeURIComponent(token)}`)),

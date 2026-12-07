@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { he } from "date-fns/locale";
 import { AlertTriangle, CalendarIcon, Loader2, Lock, Truck, Warehouse } from "lucide-react";
-import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { CHECKOUT_STEPS, CheckoutStepper } from "@/components/checkout/CheckoutStepper";
@@ -77,6 +77,22 @@ function CheckoutPage() {
     date: undefined,
     unloading: needsCrane(totals.weightKg) ? "crane" : "manual",
   });
+  // Signed-in customers: fill empty fields from the personal area once (never overwrite typing).
+  const { data: account } = useQuery({ queryKey: ["account"], queryFn: api.getAccount, retry: false, staleTime: 5 * 60_000 });
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (!account || prefilled.current) return;
+    prefilled.current = true;
+    setDetails((d) => ({
+      name: d.name || account.name,
+      phone: d.phone || (account.phone ? formatPhone(account.phone) : ""),
+      email: d.email || account.email,
+      taxId: d.taxId || account.taxId,
+      company: d.company || account.company,
+    }));
+    const addr = account.addresses[0];
+    if (addr) setDelivery((d) => (d.city || d.address ? d : { ...d, city: addr.city, address: addr.address, notes: d.notes || addr.notes }));
+  }, [account]);
   const [errors, setErrors] = useState<Errors>({});
   const [accepted, setAccepted] = useState(false);
   const [processing, setProcessing] = useState(false);

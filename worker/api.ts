@@ -3,6 +3,7 @@
 import type { Env } from "./lib/d1";
 import { errorResponse, HttpError, json } from "./lib/http";
 import { Store } from "./lib/store";
+import * as account from "./routes/account";
 import * as admin from "./routes/admin";
 import * as pub from "./routes/public";
 import * as reports from "./routes/reports";
@@ -40,6 +41,14 @@ route("GET", "/pay/:token", pub.getPaymentRequest);
 route("POST", "/pay/:token/start", pub.startPayment);
 route("GET", "/pay/:token/status", pub.getPaymentStatus);
 route("POST", "/pay/:token/callback", pub.requestCallback);
+
+// Customer accounts (sign in with Google)
+route("GET", "/auth/google", account.googleStart);
+route("GET", "/auth/google/callback", account.googleCallback);
+route("POST", "/auth/logout", account.logout);
+route("GET", "/account", account.getAccount);
+route("PUT", "/account", account.updateAccount);
+route("GET", "/account/orders", account.getAccountOrders);
 
 // Admin (Cloudflare Access)
 route("GET", "/admin/me", admin.getMe);
