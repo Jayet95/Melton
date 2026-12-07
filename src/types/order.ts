@@ -40,8 +40,19 @@ export interface OrderCustomer {
   company: string;
 }
 
+/** When the customer needs the goods (the store calls to set the exact time). */
+export type NeededWhen = "today" | "tomorrow" | "date" | "flexible";
+export const NEEDED_WHEN_LABELS: Record<NeededWhen, string> = {
+  today: "היום – דחוף",
+  tomorrow: "מחר",
+  date: "בתאריך מסוים",
+  flexible: "גמיש – לתאם בטלפון",
+};
+
 export interface OrderFulfilment {
   method: FulfilmentMethod;
+  /** When the goods are needed; with "today"/"tomorrow"/"date" the date is in `date`. */
+  when?: NeededWhen;
   city?: string;
   address?: string;
   notes?: string;

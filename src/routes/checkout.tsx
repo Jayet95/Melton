@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { format } from "date-fns";
-import { AlertTriangle, CalendarIcon, Loader2, Lock, Truck, Warehouse } from "lucide-react";
+import { AlertTriangle, Loader2, Lock, Truck, Warehouse } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -9,9 +9,7 @@ import { z } from "zod";
 import { CHECKOUT_STEPS, CheckoutStepper } from "@/components/checkout/CheckoutStepper";
 import { CitySelect } from "@/components/checkout/CitySelect";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Turnstile } from "@/components/forms/Turnstile";
 import { useSettings } from "@/hooks/use-settings";
 import { api, errorMessage } from "@/lib/api";
@@ -22,6 +20,8 @@ import { formatILS, formatWeight } from "@/lib/format";
 import { fullAddress, hoursSummary } from "@/lib/hours";
 import { dateLocale, dir, isEnglish, localName, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { WhenNeeded } from "@/components/checkout/WhenNeeded";
+import { NEEDED_WHEN_LABELS, type NeededWhen } from "@/types/order";
 import { WEEKDAY_NAMES, type FulfilmentMethod, type Unloading } from "@/types/delivery";
 
 export const Route = createFileRoute("/checkout")({
@@ -41,7 +41,7 @@ export const Route = createFileRoute("/checkout")({
 });
 
 type Details = { name: string; phone: string; email: string; taxId: string; company: string };
-type DeliveryForm = { method: FulfilmentMethod; city: string; address: string; notes: string; date: Date | undefined; unloading: Unloading };
+type DeliveryForm = { method: FulfilmentMethod; city: string; address: string; notes: string; when: NeededWhen; date: Date | undefined; unloading: Unloading };
 type Errors = Partial<Record<string, string>>;
 
 const inputClass = (invalid?: boolean) =>
@@ -83,6 +83,7 @@ function CheckoutPage() {
     city: "",
     address: "",
     notes: "",
+    when: "flexible",
     date: undefined,
     unloading: needsCrane(totals.weightKg) ? "crane" : "manual",
   });
@@ -105,7 +106,6 @@ function CheckoutPage() {
   const [errors, setErrors] = useState<Errors>({});
   const [accepted, setAccepted] = useState(false);
   const [processing, setProcessing] = useState(false);
-  const [dateOpen, setDateOpen] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const onToken = useCallback((t: string) => setTurnstileToken(t), []);
   const settings = useSettings();
@@ -135,11 +135,12 @@ function CheckoutPage() {
               city: delivery.city,
               address: delivery.address.trim(),
               notes: delivery.notes.trim(),
-              date: delivery.date ? toDateKey(delivery.date) : "",
+              when: delivery.when,
+              date: delivery.when === "date" && delivery.date ? toDateKey(delivery.date) : "",
               unloading: delivery.unloading,
               ...(activeQuote ? { zoneId: activeQuote.zoneId } : {}),
             }
-          : { method: "pickup" },
+          : { method: "pickup", when: delivery.when, date: delivery.when === "date" && delivery.date ? toDateKey(delivery.date) : "" },
         items: lines.map((l) => ({ slug: l.slug, qty: l.qty, ...(l.note ? { note: l.note } : {}) })),
         ...(turnstileToken ? { turnstileToken } : {}),
       });
@@ -201,15 +202,15 @@ function CheckoutPage() {
   }
 
   const validateDelivery = () => {
-    if (delivery.method === "pickup") {
-      setErrors({});
-      return true;
-    }
     const next: Errors = {};
-    if (!delivery.city) next["city"] = t("נא לבחור עיר");
-    if (delivery.address.trim().length < 3) next["address"] = t("נא למלא כתובת למשלוח");
-    if (!delivery.date) next["date"] = t("נא לבחור תאריך אספקה");
-    else if (!isDeliveryDateAllowed(delivery.date, new Date(), activeQuote?.days)) next["date"] = t("אין אספקה בתאריך זה, נא לבחור תאריך אחר");
+    if (delivery.method === "delivery") {
+      if (!delivery.city) next["city"] = t("נא לבחור עיר");
+      if (delivery.address.trim().length < 3) next["address"] = t("נא למלא כתובת למשלוח");
+    }
+    if (delivery.when === "date") {
+      if (!delivery.date) next["date"] = t("נא לבחור תאריך אספקה");
+      else if (!isDeliveryDateAllowed(delivery.date, new Date(), delivery.method === "delivery" ? activeQuote?.days : undefined)) next["date"] = t("אין אספקה בתאריך זה, נא לבחור תאריך אחר");
+    }
     setErrors(next);
     focusFirst(next);
     return Object.keys(next).length === 0 && !activeQuote?.belowMinimum;
@@ -320,6 +321,9 @@ function CheckoutPage() {
                   <p className="mt-1 text-muted-foreground">{hoursSummary(settings.hours)}</p>
                   <p className="mt-1 text-muted-foreground">{t("נשלח הודעה כשההזמנה מוכנה לאיסוף.")}</p>
                 </div>
+              ) : null}
+              {delivery.method === "pickup" ? (
+                <WhenNeeded value={{ when: delivery.when, date: delivery.date }} onChange={(v) => setDel(v)} method="pickup" error={errors["date"]} today={today} />
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field id="city" label={t("עיר")} error={errors["city"]}>
@@ -348,32 +352,9 @@ function CheckoutPage() {
                     </div>
                   )}
 
-                  <Field id="date" label={t("תאריך אספקה מבוקש")} error={errors["date"]}>
-                    <Popover open={dateOpen} onOpenChange={setDateOpen}>
-                      <PopoverTrigger asChild>
-                        <button id="date" type="button" disabled={!delivery.city} aria-invalid={!!errors["date"]} className={cn(inputClass(!!errors["date"]), "flex items-center justify-between disabled:cursor-not-allowed disabled:opacity-60", !delivery.date && "text-muted-foreground")}>
-                          {delivery.date ? format(delivery.date, isEnglish() ? "EEEE, MMMM d, yyyy" : "EEEE, d בMMMM yyyy", { locale: dateLocale() }) : delivery.city ? t("בחרו תאריך") : t("בחרו קודם עיר")}
-                          <CalendarIcon className="size-4 opacity-60" aria-hidden="true" />
-                        </button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                          mode="single"
-                          dir={dir()}
-                          locale={dateLocale()}
-                          selected={delivery.date}
-                          onSelect={(d) => {
-                            setDel({ date: d });
-                            setDateOpen(false);
-                          }}
-                          disabled={(d) => !isDeliveryDateAllowed(d, today, activeQuote?.days)}
-                          startMonth={today}
-                          className="pointer-events-auto p-3"
-                        />
-                        <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">{t("אין אספקה בשבתות ובחגים")}</p>
-                      </PopoverContent>
-                    </Popover>
-                  </Field>
+                  <div className="sm:col-span-2">
+                    <WhenNeeded value={{ when: delivery.when, date: delivery.date }} onChange={(v) => setDel(v)} method="delivery" zoneDays={activeQuote?.days} error={errors["date"]} today={today} />
+                  </div>
 
                   <fieldset>
                     <legend className="mb-1 text-sm font-semibold">{t("פריקה")}</legend>
@@ -434,12 +415,17 @@ function CheckoutPage() {
                   {delivery.method === "delivery" ? (
                     <>
                       <dd>{delivery.address}, {delivery.city}</dd>
-                      {delivery.date && <dd>{format(delivery.date, isEnglish() ? "EEEE, MMMM d" : "EEEE, d בMMMM", { locale: dateLocale() })}</dd>}
                       <dd>{delivery.unloading === "crane" ? t("פריקה במנוף") : t("פריקה ידנית")}</dd>
                     </>
                   ) : (
                     <dd>{fullAddress(settings)}</dd>
                   )}
+                  <dd className="font-semibold">
+                    {delivery.when === "date" && delivery.date
+                      ? format(delivery.date, isEnglish() ? "EEEE, MMMM d" : "EEEE, d בMMMM", { locale: dateLocale() })
+                      : t(NEEDED_WHEN_LABELS[delivery.when])}
+                  </dd>
+                  <dd className="text-muted-foreground">{t("נתקשר אליכם לתאם את מועד ההגעה.")}</dd>
                 </div>
               </dl>
 

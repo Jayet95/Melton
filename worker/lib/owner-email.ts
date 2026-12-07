@@ -2,6 +2,7 @@
 // (worker/entry/cron-entry.mjs) installs, because Cloudflare's EmailMessage lives in that plain-JS
 // entry, outside the nitro bundle. Failures are logged and never break the request.
 import type { Order } from "@/types/order";
+import { NEEDED_WHEN_LABELS } from "@/types/order";
 
 export interface OwnerMail {
   subject: string;
@@ -30,8 +31,9 @@ export function buildNewOrderEmail(order: Order, origin: string): OwnerMail {
   const c = order.customer;
   const f = order.fulfilment;
   const where = f.method === "delivery" ? `משלוח · ${[f.city, f.address].filter(Boolean).join(", ")}` : "איסוף עצמי";
-  const when = f.date ? ` · ${f.date}` : "";
-  const subject = `הזמנה חדשה ${order.number} · ${c.name} · ${ils(order.totals.total)}`;
+  // "Today" orders stand out: the store tries to deliver the same day.
+  const when = f.when === "today" ? ` · ⚡ דחוף – להיום${f.date ? ` (${f.date})` : ""}` : f.when === "flexible" || !f.when ? (f.date ? ` · ${f.date}` : " · גמיש – לתאם בטלפון") : ` · ${NEEDED_WHEN_LABELS[f.when]}${f.date ? ` (${f.date})` : ""}`;
+  const subject = `${f.when === "today" ? "⚡ דחוף להיום · " : ""}הזמנה חדשה ${order.number} · ${c.name} · ${ils(order.totals.total)}`;
   const admin = `${origin}/admin`;
   const track = `${origin}/track/${order.token}`;
 

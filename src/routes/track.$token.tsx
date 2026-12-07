@@ -16,6 +16,7 @@ import { dateLocale, isEnglish, t } from "@/lib/i18n";
 import { fullAddress, whatsappHref } from "@/lib/hours";
 import { nextStatus, STATUS_LABELS } from "@/lib/order-status";
 import type { OrderStatus, PublicOrder } from "@/types/order";
+import { NEEDED_WHEN_LABELS } from "@/types/order";
 import { absoluteUrl, shareOrCopy } from "@/lib/share";
 
 export const Route = createFileRoute("/track/$token")({
@@ -116,10 +117,16 @@ function TrackOrderView({ order }: { order: PublicOrder }) {
             <dt className="text-muted-foreground">{t("טלפון")}</dt>
             <dd className="mt-0.5 font-semibold tabular-nums" dir="ltr" style={{ textAlign: isEnglish() ? "left" : "right" }}>{order.maskedPhone}</dd>
           </div>
-          {isDelivery && order.fulfilment.date && (
+          {(order.fulfilment.date || order.fulfilment.when) && (
             <div>
-              <dt className="text-muted-foreground">{t("תאריך אספקה מבוקש")}</dt>
-              <dd className="mt-0.5 font-semibold">{format(new Date(`${order.fulfilment.date}T12:00:00`), isEnglish() ? "EEEE, MMMM d" : "EEEE, d בMMMM", { locale: dateLocale() })}</dd>
+              <dt className="text-muted-foreground">{isDelivery ? t("תאריך אספקה מבוקש") : t("מועד איסוף מבוקש")}</dt>
+              <dd className="mt-0.5 font-semibold">
+                {order.fulfilment.when === "today"
+                  ? t("היום – דחוף")
+                  : order.fulfilment.date
+                    ? format(new Date(`${order.fulfilment.date}T12:00:00`), isEnglish() ? "EEEE, MMMM d" : "EEEE, d בMMMM", { locale: dateLocale() })
+                    : t(NEEDED_WHEN_LABELS[order.fulfilment.when ?? "flexible"])}
+              </dd>
             </div>
           )}
         </dl>

@@ -4,7 +4,8 @@ import { isIsraeliMobile, maskPhone, normalizePhone, quoteForZone } from "@/lib/
 import { DEFAULT_SETTINGS } from "@/lib/settings-defaults";
 import type { Product, ProductListResult, SaleUnit } from "@/types/catalog";
 import type { Unloading } from "@/types/delivery";
-import type { CreateOrderInput, CreateOrderResult, Order, OrderItem, PublicOrder, StartPaymentResult } from "@/types/order";
+import type { CreateOrderInput, CreateOrderResult, NeededWhen, Order, OrderItem, PublicOrder, StartPaymentResult } from "@/types/order";
+import { NEEDED_WHEN_LABELS } from "@/types/order";
 import type { PublicPaymentRequest } from "@/types/payment-request";
 
 import { effectivePrice, stockStatus, toPublicCategories, toPublicProduct, type CatalogContext } from "../lib/catalog";
@@ -208,7 +209,11 @@ export async function createOrder({ store, env, request, url }: Ctx) {
   const weightKg = items.reduce((s, i) => s + i.weightKg * i.qty, 0);
 
   const f = input.fulfilment ?? { method: "pickup" };
-  let fulfilment: Order["fulfilment"] = { method: "pickup" };
+  // When the goods are needed (the store calls to coordinate); today/tomorrow get their date here.
+  const when: NeededWhen = f.when && f.when in NEEDED_WHEN_LABELS ? f.when : "flexible";
+  const dayKey = (offset: number) => new Date(Date.now() + offset * 86400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
+  const neededDate = when === "today" ? dayKey(0) : when === "tomorrow" ? dayKey(1) : when === "date" && /^\d{4}-\d{2}-\d{2}$/.test(clean(f.date, 10)) ? clean(f.date, 10) : "";
+  let fulfilment: Order["fulfilment"] = { method: "pickup", when, ...(neededDate ? { date: neededDate } : {}), ...(clean(f.notes, 500) ? { notes: clean(f.notes, 500) } : {}) };
   let delivery = 0;
   let crane = 0;
   if (f.method === "delivery") {
@@ -221,7 +226,7 @@ export async function createOrder({ store, env, request, url }: Ctx) {
     if (q.belowMinimum) throw new HttpError(400, "ההזמנה מתחת למינימום לאזור");
     delivery = q.baseFee;
     crane = q.craneFee;
-    fulfilment = { method: "delivery", city, address: clean(f.address, 200), notes: clean(f.notes, 500), date: clean(f.date, 10), unloading, zoneId: zone.id };
+    fulfilment = { method: "delivery", city, address: clean(f.address, 200), notes: clean(f.notes, 500), when, ...(neededDate ? { date: neededDate } : {}), unloading, zoneId: zone.id };
   }
 
   const at = nowIso();

@@ -25,7 +25,9 @@ export const TERMS_EN = `## General
 - Self pickup from the warehouse in Lod is free of charge, during opening hours, upon presenting the order number.
 - Deliveries are made by truck to the Store's service areas. Delivery fees are set by delivery zone and shown at checkout before payment.
 - An order whose weight exceeds the capacity of one truck (about 5 tons) will be delivered in several trucks, and the delivery fee will be charged per truck. Crane unloading carries a surcharge shown at checkout.
-- The delivery date is coordinated with the customer by phone after the order is confirmed. Delivery is usually made within 1–3 business days, subject to stock and workload. Delays may occur due to weather, holidays or circumstances beyond the Store's control, and we will keep you informed.
+- After the order is placed, we call the customer to coordinate the arrival time. The order lets you say when you need the goods (today, tomorrow, a specific date or flexible), and delivery is scheduled accordingly, subject to stock and workload.
+- For orders needed the same day, we will do our utmost to deliver that same day, but same-day delivery is not guaranteed.
+- Delays may occur due to weather, holidays or circumstances beyond the Store's control, and we will keep you informed.
 - Delivery is made to the point a truck can safely reach. The customer must ensure an access road, an unloading area and the presence of a person on their behalf to receive the goods.
 - The customer must inspect the goods upon receipt and report any shortage or damage as soon as possible, and no later than 48 hours.
 - If the ordered product was not delivered, the customer will receive a full refund.
