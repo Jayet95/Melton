@@ -17,7 +17,7 @@
     "build:cf": "vite build --mode cloudflare && node scripts/add-cron-entry.mjs",
     "seed:generate": "tsx scripts/make-seed.ts",
     "db:migrate": "wrangler d1 migrations apply melton-shop --remote",
-    "deploy:live": "npm run build:cf && wrangler deploy --config .output/server/wrangler.json"
+    "deploy:live": "npm run build:cf && npx --yes wrangler@4 deploy --config .output/server/wrangler.json"
   },
   "overrides": {
     "rolldown": "1.2.1",

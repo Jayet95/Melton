@@ -23,10 +23,15 @@
   "send_email": [{ "name": "REPORT_EMAIL" }],
   "vars": {
     "REPORT_FROM": "reports@melton-g.com",
-    "SITE_URL": "https://shop.melton-g.com"
+    "SITE_URL": "https://shop.melton-g.com",
+    // Cloudflare Access for /admin (one Access app covers shop and shop-preview). Not secret:
+    // the team domain is public and the AUD only identifies the app; tokens are still verified.
+    "ACCESS_TEAM_DOMAIN": "melton-g.cloudflareaccess.com",
+    "ACCESS_AUD": "0d41849f544ca239c96e91fa782dd126281e35cdcdf6fde22e91908959f963dd"
   }
-  // Secrets (set with `wrangler secret put`, not here):
-  //   ACCESS_TEAM_DOMAIN, ACCESS_AUD — Cloudflare Access for /admin
+  // Secrets (set with `wrangler secret put`, not here; scripts/go-live.ps1 asks for them):
+  //   SUMIT_COMPANY_ID, SUMIT_API_KEY — payments (the real business on melton-shop, the test business on the preview)
+  //   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET — customer sign-in with Google (optional)
   //   REPORT_TO — the Gmail that receives the daily report (must be a verified Email Routing destination)
   //   TURNSTILE_SECRET — form bot protection (optional)
 }

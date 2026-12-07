@@ -28,6 +28,7 @@ npm run deploy:live      # ⚠️ האתר המלא ל-shop.melton-g.com (מחל
 npm run db:migrate       # הרצת migrations חדשים על D1 של פרודקשן
 npm run seed:generate    # יצירה מחדש של worker/db/seed.sql מהקטלוג לדוגמה
 npx wrangler deploy --config coming-soon/wrangler.jsonc   # פרסום מחדש של דף "בבנייה"
+powershell -ExecutionPolicy Bypass -File scripts\go-live.ps1   # עלייה לאוויר: בדיקות, deploy, סודות (SUMIT, REPORT_TO) ובדיקות על האתר החי
 ```
 
 ברשת העבודה (Cato) צריך לפני פקודות wrangler/npm:
@@ -48,8 +49,7 @@ npx wrangler d1 execute melton-shop --remote --command "INSERT INTO users (id,em
 ## אדמין והתחברות
 `/admin` ו-`/api/admin/*` מוגנים ע"י **Cloudflare Access**. עד שמגדירים אותו, האדמין בענן מחזיר "נדרשת התחברות".
 1. Cloudflare → Zero Trust → Access → Applications → Self-hosted. יעדים: `shop.melton-g.com/admin`, `shop.melton-g.com/api/admin`, `shop-preview.melton-g.com/admin`, `shop-preview.melton-g.com/api/admin`. מדיניות Allow: המיילים של המנהלים (One-time PIN במייל).
-2. להעתיק את ה-team domain (`xxx.cloudflareaccess.com`) ואת ה-AUD של האפליקציה, ולשים אותם בשני ה-Workers:
-   `npx wrangler secret put ACCESS_TEAM_DOMAIN --name melton-shop` · `npx wrangler secret put ACCESS_AUD --name melton-shop` (ושוב עם `--name melton-shop-preview`)
+2. ה-team domain וה-AUD של האפליקציה נמצאים ב-`vars` של `wrangler.jsonc` (לא סודיים), ועולים עם כל deploy לשני ה-Workers.
    התצוגה המקדימה ב-`*.workers.dev` לא מוגנת ע"י Access, ולכן האדמין שם תמיד נעול — נכנסים דרך `shop-preview.melton-g.com/admin`.
 3. מקומית (`wrangler dev`) אפשר בלי Access: `--var DEV_ADMIN_EMAIL:<מייל של מנהל>` — עובד רק מ-localhost.
 
